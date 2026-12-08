@@ -5,12 +5,14 @@ The shortest paths to run, test and ship. Details are in the linked pages.
 ## Run everything locally
 
 ```bash
-cp .env.example .env     # set JWT_SECRET (openssl rand -base64 48) and ADMIN_PASSWORD (12+ characters)
-docker compose up --build
+secrun projects/6pack/root -- docker compose up --build
 ```
 
 - App: http://localhost:8081 · API: http://localhost:8080 (change with `FRONTEND_PORT` / `BACKEND_PORT`)
-- Sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The first admin visit asks you to accept the policies and the admin agreement.
+- Dev credentials are stored in the central `pass` entry `projects/6pack/root`; `secrun` supplies them to Compose without a local `.env` file.
+- The store admin signs in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The optional platform admin uses `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD`; set both values in the entry to create that account. Bootstrap passwords must be at least 12 characters, and accounts are created only when missing.
+- If `pass` / `secrun` is unavailable, copy `.env.example` to `.env`, set `JWT_SECRET` and `ADMIN_PASSWORD` (at least 12 characters), then run `docker compose up --build`.
+- The first store admin visit asks you to accept the policies and the admin agreement.
 - Payments use the **fake** gateway, so checkout works with no keys. Password-reset and email-verification links
   are written to the backend log (`MAIL_LOG_LINKS=true`).
 - Metrics and traces: `TRACING_EXPORT_ENABLED=true docker compose --profile observability up --build`
