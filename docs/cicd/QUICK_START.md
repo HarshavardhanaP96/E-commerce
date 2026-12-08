@@ -13,6 +13,7 @@ secrun projects/6pack/root -- docker compose up --build
 - The store admin signs in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The optional platform admin uses `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD`; set both values in the entry to create that account. Bootstrap passwords must be at least 12 characters, and accounts are created only when missing.
 - If `pass` / `secrun` is unavailable, copy `.env.example` to `.env`, set `JWT_SECRET` and `ADMIN_PASSWORD` (at least 12 characters), then run `docker compose up --build`.
 - The first store admin visit asks you to accept the policies and the admin agreement.
+- An empty local store gets a demo catalog (12 products in 3 categories) at startup; `DEMO_CATALOG=false` starts empty. It is set only in `docker-compose.yml`, never in k8s.
 - Payments use the **fake** gateway, so checkout works with no keys. Password-reset and email-verification links
   are written to the backend log (`MAIL_LOG_LINKS=true`).
 - Metrics and traces: `TRACING_EXPORT_ENABLED=true docker compose --profile observability up --build`

@@ -41,6 +41,7 @@ app:
     local-dir: ${UPLOADS_DIR:uploads}
   products:
     variants-enabled: ${PRODUCT_VARIANTS_ENABLED:true}
+    demo-catalog: ${DEMO_CATALOG:false} # local dev only; never set it in staging or production
   store:
     # Platform default for each shop rule. A store owner sets their own on the admin Store settings page
     # (PUT /api/v1/store/settings); these apply only where a store has not. Money is in the store's currency.
