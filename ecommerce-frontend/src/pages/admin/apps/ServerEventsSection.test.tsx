@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { configureStore } from "@reduxjs/toolkit";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
-import { marketingAPI } from "../../../redux/api/marketingAPI";
-import { button, cleanup, click, field, render, settle, type } from "../../../test/dom";
+import { button, cleanup, click, field, render, type } from "../../../test/dom";
+import { marketingStore, settle } from "../../../test/marketing";
 import Marketing from "./marketing";
 
 vi.mock("../../../redux/config", () => ({ server: "http://shop.test" }));
@@ -44,10 +43,7 @@ afterEach(() => {
 });
 
 const show = async () => {
-  const store = configureStore({
-    reducer: { [marketingAPI.reducerPath]: marketingAPI.reducer },
-    middleware: (d) => d().concat(marketingAPI.middleware),
-  });
+  const store = marketingStore();
   await render(<Provider store={store}><MemoryRouter><Marketing /></MemoryRouter></Provider>);
   await settle();
   return store;

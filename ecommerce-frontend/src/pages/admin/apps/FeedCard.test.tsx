@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { configureStore } from "@reduxjs/toolkit";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
-import { marketingAPI } from "../../../redux/api/marketingAPI";
-import { button, cleanup, click, field, queryButton, render, settle } from "../../../test/dom";
+import { button, cleanup, click, field, queryButton, render } from "../../../test/dom";
+import { marketingStore, settle } from "../../../test/marketing";
 import Marketing from "./marketing";
 
 // RTK Query builds a Request from the base URL, and Node's Request needs an absolute one.
@@ -51,10 +50,7 @@ afterEach(() => {
 });
 
 const show = async () => {
-  const store = configureStore({
-    reducer: { [marketingAPI.reducerPath]: marketingAPI.reducer },
-    middleware: (getDefault) => getDefault().concat(marketingAPI.middleware),
-  });
+  const store = marketingStore();
   await render(
     <Provider store={store}>
       <MemoryRouter initialEntries={["/admin/app/marketing"]}>
