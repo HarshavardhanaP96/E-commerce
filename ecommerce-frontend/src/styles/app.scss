@@ -48,12 +48,28 @@ body {
   min-width: 0;
 }
 
+::selection {
+  background: var(--accent-subtle);
+  color: var(--text);
+}
+
+input,
+textarea {
+  caret-color: var(--accent);
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
+  text-wrap: balance;
   font-family: $font-display;
   font-weight: var(--weight-heading);
   letter-spacing: var(--tracking-heading);
@@ -136,7 +152,13 @@ img {
     color: $color-text-primary;
 
     span {
+      display: inline-block;
       color: $color-accent-primary;
+      transition: translate 400ms var(--ease-out);
+    }
+
+    &:hover span {
+      translate: 0 -0.25em;
     }
 
     small {
@@ -217,6 +239,7 @@ img {
     line-height: 1.1rem;
     text-align: center;
     @include tabular;
+    animation: count-pop 450ms var(--ease-out); // replays on every change: the component keys it by the count
   }
 
   .header__avatar {
@@ -617,6 +640,7 @@ img {
     line-height: 1.1rem;
     text-align: center;
     @include tabular;
+    animation: count-pop 450ms var(--ease-out); // replays on every change: the component keys it by the count
   }
 
   .bottom-nav__avatar {
@@ -690,6 +714,12 @@ img {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes count-pop {
+  40% {
+    scale: 1.35;
   }
 }
 

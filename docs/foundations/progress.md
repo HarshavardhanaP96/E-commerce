@@ -1,15 +1,16 @@
 # Progress
 
-**Goal:** a fresh or wiped local stack shows a usable store (branch `feat/dev-demo-catalog`).
+**Goal:** a more modern, engaging storefront: display typography and purposeful motion (branch `feat/store-motion`).
 
 **Done**
-- `DemoCatalog` (backend, product module): at startup, if `app.products.demo-catalog` is true and the default
-  store has no products, creates 3 categories and 12 products through `CategoryService` / `ProductService`
-  (validation, quotas and audit apply; audited as `SYSTEM`). Images are PNG gradients drawn without fonts,
-  so the font-less Alpine JRE can render them and no image files or licences live in the repo.
-- Flag `DEMO_CATALOG` defaults to false; only `docker-compose.yml` sets it (`${DEMO_CATALOG:-true}`). k8s never does.
-- Tests: `DemoCatalogIntegrationTest` (off by default, seeds with servable images, idempotent, audited).
-- Docs: README, `.env.example`, `docs/cicd/QUICK_START.md`.
+- Type: store h1 up to 72px (Bricolage, opsz 96, weight 800, -0.04em); headings `text-wrap: balance`,
+  paragraphs `pretty`; prices in the display face; themed `::selection` and caret.
+- Motion (one focal moment, the rest feedback): hero headline rises out of a mask, copy and button follow,
+  the three shelf photos are set down one after another and fan out on hover. Category chips fill with ink
+  from the bottom; product cards lift, zoom the photo and turn the + on hover; cards rise in as they scroll
+  into view (`animation-timeline: view()`, other browsers just show them); header and bottom-nav cart
+  badges pop when the count changes; footer links get a drawn underline.
+- Reduced motion: the existing global `prefers-reduced-motion` rule ends every animation at its final state.
+- Checked: frontend tests, lint, build green; desktop 1280 and mobile 375 in the browser, no console errors.
 
-**Next:** (full suite green, 855 tests; committed) rebuild the stack (`secrun projects/6pack/root -- docker compose up -d --build`)
-→ check the storefront in a browser → merge into `dev`.
+**Next:** owner review in the browser → merge into `dev`.
