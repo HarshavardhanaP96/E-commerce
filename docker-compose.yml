@@ -42,6 +42,8 @@ services:
       MAIL_LOG_LINKS:
       TRACING_EXPORT_ENABLED:
       TRACING_SAMPLING_PROBABILITY:
+      # Local stack only: fills an empty store with demo products. k8s/staging/production never set it.
+      DEMO_CATALOG: ${DEMO_CATALOG:-true}
       MONGO_URI: mongodb://mongo:27017/Ecommerce_2024
       FRONTEND_URL: http://localhost:${FRONTEND_PORT:-8081}
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces

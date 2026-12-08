@@ -25,7 +25,7 @@ Secrets live in `pass` (entry `projects/6pack/root`, keys as in `.env.example`),
 set `JWT_SECRET` (openssl rand -base64 48) and `ADMIN_PASSWORD`, then `docker compose up --build`.
 
 Use `BACKEND_PORT=… FRONTEND_PORT=…` if those ports are taken. The bootstrap admin is created from
-`ADMIN_EMAIL` / `ADMIN_PASSWORD`. Payments use the **fake** gateway unless you set `PAYMENT_PROVIDER=razorpay`
+`ADMIN_EMAIL` / `ADMIN_PASSWORD`. An empty local store is filled with a demo catalog (12 products in 3 categories, generated images); set `DEMO_CATALOG=false` to start empty. Payments use the **fake** gateway unless you set `PAYMENT_PROVIDER=razorpay`
 together with your keys.
 
 Metrics and traces:
