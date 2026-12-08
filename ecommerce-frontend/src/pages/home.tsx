@@ -9,7 +9,7 @@ import { CartItem } from "../types/types";
 import { useDispatch } from "react-redux";
 import { addToCart } from "../redux/reducer/cartReducer";
 import { transformImage } from "../utils/features";
-import { fillSpan } from "../utils/grid";
+import { homeGrid } from "../utils/grid";
 import { cartLine, track } from "../utils/tracking";
 
 const Home = () => {
@@ -31,12 +31,16 @@ const Home = () => {
 
   const products = data?.products ?? [];
   const shelf = products.filter((p) => p.photo).slice(0, 3);
-  // The home grid has fixed 2/3/4 columns, so the "View all" tile can fill exactly what the last row leaves.
+  // The home grid has fixed 2/3/4 columns: each breakpoint shows only full rows, then the "Browse all" tile.
+  const layouts = { 2: homeGrid(products.length, 2), 3: homeGrid(products.length, 3), 4: homeGrid(products.length, 4) };
   const spans = {
-    "--span-2": fillSpan(products.length, 2),
-    "--span-3": fillSpan(products.length, 3),
-    "--span-4": fillSpan(products.length, 4),
+    "--span-2": layouts[2].span,
+    "--span-3": layouts[3].span,
+    "--span-4": layouts[4].span,
   } as CSSProperties;
+  // Classes name the column counts at which a card falls in a dropped short row (hidden by _home.scss).
+  const extraAt = (index: number) =>
+    ([2, 3, 4] as const).filter((cols) => index >= layouts[cols].visible).map((cols) => `is-extra-${cols}`).join(" ");
 
   return (
     <div className="home">
@@ -74,8 +78,8 @@ const Home = () => {
           Array.from({ length: 4 }, (_, i) => <div key={i} className="product-card product-card--skeleton" />)
         ) : products.length ? (
           <>
-            {products.map((i) => (
-              <ProductCard key={i._id} product={i} handler={addToCartHandler} />
+            {products.map((i, index) => (
+              <ProductCard key={i._id} product={i} handler={addToCartHandler} className={extraAt(index) || undefined} />
             ))}
             <Link to="/search" className="view-all-tile">
               <strong>Browse all products</strong>

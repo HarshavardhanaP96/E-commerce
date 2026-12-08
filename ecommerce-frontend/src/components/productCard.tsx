@@ -7,11 +7,12 @@ import { cardPricing, hasVariants, swatches } from "../utils/variants";
 type ProductsProps = {
   product: Product;
   handler: (item: CartItem) => void;
+  className?: string;
 };
 
 const MAX_SWATCHES = 5;
 
-const ProductCard = ({ product, handler }: ProductsProps) => {
+const ProductCard = ({ product, handler, className }: ProductsProps) => {
   const { _id: productId, photo, name, price, stock, taxRate } = product;
   const soldOut = stock < 1;
   const withVariants = hasVariants(product);
@@ -20,7 +21,7 @@ const ProductCard = ({ product, handler }: ProductsProps) => {
   const to = `/product/${productId}`;
 
   return (
-    <article className="product-card">
+    <article className={className ? `product-card ${className}` : "product-card"}>
       <Link to={to} className="product-card__media" aria-label={`View ${name}`}>
         <img className="product-card__backdrop" src={transformImage(photo)} alt="" aria-hidden loading="lazy" />
         <img src={transformImage(photo)} alt={name} loading="lazy" />

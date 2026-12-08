@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { fillSpan } from "./grid";
+import { homeGrid } from "./grid";
 
-describe("fillSpan: columns the 'View all' tile spans after `count` cards", () => {
-  it("fills the rest of a short last row", () => {
-    expect(fillSpan(5, 4)).toBe(3);
-    expect(fillSpan(5, 3)).toBe(1);
-    expect(fillSpan(1, 2)).toBe(1);
+describe("homeGrid: cards shown and columns the 'Browse all' tile spans", () => {
+  it("drops the cards of a short last row and gives the tile a row of its own", () => {
+    expect(homeGrid(5, 4)).toEqual({ visible: 4, span: 4 });
+    expect(homeGrid(5, 3)).toEqual({ visible: 3, span: 3 });
+    expect(homeGrid(5, 2)).toEqual({ visible: 4, span: 2 });
   });
-  it("takes a whole row of its own when the cards fill their rows exactly", () => {
-    expect(fillSpan(8, 4)).toBe(4);
-    expect(fillSpan(6, 3)).toBe(3);
+  it("keeps every card when they fill their rows exactly", () => {
+    expect(homeGrid(8, 4)).toEqual({ visible: 8, span: 4 });
+    expect(homeGrid(6, 3)).toEqual({ visible: 6, span: 3 });
+  });
+  it("keeps every card when there are fewer than one row, and the tile fills the rest", () => {
+    expect(homeGrid(1, 4)).toEqual({ visible: 1, span: 3 });
+    expect(homeGrid(3, 4)).toEqual({ visible: 3, span: 1 });
   });
   it("rejects a column count below 1", () => {
-    expect(() => fillSpan(3, 0)).toThrow();
+    expect(() => homeGrid(3, 0)).toThrow();
   });
 });

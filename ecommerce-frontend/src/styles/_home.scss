@@ -131,15 +131,20 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
   .view-all-tile { grid-column: span var(--span-2); }
+  .is-extra-2 { display: none; }
 
   @media (min-width: 720px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     .view-all-tile { grid-column: span var(--span-3); }
+    .is-extra-2 { display: flex; }
+    .is-extra-3 { display: none; }
   }
 
   @media (min-width: 1024px) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     .view-all-tile { grid-column: span var(--span-4); }
+    .is-extra-3 { display: flex; }
+    .is-extra-4 { display: none; }
   }
 }
 
