@@ -1,4 +1,4 @@
-import { LuPrinter } from "react-icons/lu";
+import { PiPrinter } from "react-icons/pi";
 import { Link, useParams } from "react-router-dom";
 import Loader from "../components/loader";
 import { useOrderInvoiceQuery } from "../redux/api/orderAPI";
@@ -33,7 +33,7 @@ const InvoicePage = () => {
       <div className="invoice__toolbar">
         <Link to={`/order/${id}`}>← Back to order</Link>
         <button className="btn btn--primary" onClick={() => window.print()}>
-          <LuPrinter /> Print / Save as PDF
+          <PiPrinter /> Print / Save as PDF
         </button>
       </div>
 

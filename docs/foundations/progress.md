@@ -14,4 +14,10 @@
 - Checked: tests, lint, build green; product page at 1280 and 375 in the browser, no console errors.
   Demo products have no options or extra photos, so the image-swap replay was not seen in the browser.
 
-**Next:** owner review → merge `feat/product-motion` into `dev`.
+- Product page merged into local `dev` as 5720318 (not pushed yet).
+- Icons (branch `feat/store-icons`): storefront moved from Lucide to Phosphor (react-icons `pi`, already
+  installed). Outline everywhere; the active bottom-nav tab shows the filled icon with a short pop.
+  Admin and platform console still use Lucide on purpose (separate "ink console" look).
+  Checked: tests, lint, build green; home and cart at 375, product page at 1280.
+
+**Next:** owner review → merge `feat/store-icons` into `dev` → push `dev`.

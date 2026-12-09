@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useState } from "react";
 import toast from "react-hot-toast";
-import { LuArrowLeft, LuMapPin, LuPencil, LuTrash2 } from "react-icons/lu";
+import { PiArrowLeft, PiMapPin, PiPencilSimple, PiTrash } from "react-icons/pi";
 import { Link } from "react-router-dom";
 import { errorMessage } from "../../redux/api/baseQuery";
 import {
@@ -71,7 +71,7 @@ const Addresses = () => {
   return (
     <div className="shipping address-book">
       <Link className="back-btn" to="/">
-        <LuArrowLeft /> Back to shop
+        <PiArrowLeft /> Back to shop
       </Link>
       <h1>Saved addresses</h1>
       <p>
@@ -84,7 +84,7 @@ const Addresses = () => {
         <ul className="address-book__list">
           {addresses.map((a) => (
             <li key={a.id}>
-              <LuMapPin />
+              <PiMapPin />
               <div>
                 <strong>
                   {a.label || a.name} {a.isDefault && <span className="badge badge--delivered">Default</span>}
@@ -98,10 +98,10 @@ const Addresses = () => {
                 </small>
               </div>
               <button type="button" aria-label="Edit address" onClick={() => edit(a)}>
-                <LuPencil />
+                <PiPencilSimple />
               </button>
               <button type="button" aria-label="Delete address" onClick={() => remove(a.id)}>
-                <LuTrash2 />
+                <PiTrash />
               </button>
             </li>
           ))}

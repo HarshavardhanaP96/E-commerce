@@ -1,7 +1,7 @@
 import { brand } from "../tenant/tenant";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LuBookOpen, LuLogIn, LuSearch, LuShoppingBag, LuUser } from "react-icons/lu";
+import { PiBookOpen, PiMagnifyingGlass, PiShoppingBagOpen, PiSignIn, PiUser } from "react-icons/pi";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { transformImage } from "../utils/features";
@@ -42,17 +42,17 @@ const Header = () => {
           aria-label={guide ? "Help for this page" : "All help guides"}
           title={guide ? "Guide for this page" : "All guides"}
         >
-          <LuBookOpen />
+          <PiBookOpen />
           <span>Help</span>
         </Link>
       )}
 
       <Link onClick={() => setIsOpen(false)} to={"/search"} aria-label="Search products" title="Search">
-        <LuSearch />
+        <PiMagnifyingGlass />
       </Link>
 
       <Link onClick={() => setIsOpen(false)} to={"/cart"} aria-label={`Cart, ${cartCount} items`} title="Cart">
-        <LuShoppingBag />
+        <PiShoppingBagOpen />
         {cartCount > 0 && <span key={cartCount} className="header__count">{cartCount > 99 ? "99+" : cartCount}</span>}
       </Link>
 
@@ -66,7 +66,7 @@ const Header = () => {
              {user?.photo ? (
                 <img className="header__avatar" src={transformImage(user.photo)} alt={user?.name || "User"} />
              ) : (
-                <LuUser />
+                <PiUser />
              )}
           </button>
 
@@ -76,7 +76,7 @@ const Header = () => {
         </>
       ) : (
         <Link to={"/login"} aria-label="Sign in" title="Sign in">
-          <LuLogIn />
+          <PiSignIn />
         </Link>
       )}
     </nav>

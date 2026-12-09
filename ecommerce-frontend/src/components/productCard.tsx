@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LuArrowRight, LuPlus } from "react-icons/lu";
+import { PiArrowRight, PiPlus } from "react-icons/pi";
 import { CartItem, Product } from "../types/types";
 import { formatMoney, transformImage } from "../utils/features";
 import { cardPricing, hasVariants, swatches } from "../utils/variants";
@@ -65,7 +65,7 @@ const ProductCard = ({ product, handler, className }: ProductsProps) => {
             aria-label={`Choose options for ${name}`}
             title="Choose options"
           >
-            <LuArrowRight />
+            <PiArrowRight />
           </Link>
         ) : (
           <button
@@ -75,7 +75,7 @@ const ProductCard = ({ product, handler, className }: ProductsProps) => {
             aria-label={`Add ${name} to cart`}
             title="Add to cart"
           >
-            <LuPlus />
+            <PiPlus />
           </button>
         )}
       </div>

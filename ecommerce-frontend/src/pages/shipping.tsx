@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { LuArrowLeft, LuLock } from "react-icons/lu";
+import { PiArrowLeft, PiLock } from "react-icons/pi";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { policyPath } from "../legal/policies";
@@ -150,7 +150,7 @@ const Shipping = () => {
   return (
     <div className="shipping">
       <button className="back-btn" onClick={() => navigate("/cart")}>
-        <LuArrowLeft /> Back to cart
+        <PiArrowLeft /> Back to cart
       </button>
 
       <CheckoutSteps current="address" />
@@ -258,7 +258,7 @@ const Shipping = () => {
         </label>
 
         <button type="submit" className="span-2" disabled={busy}>
-          <LuLock /> {busy ? "Processing…" : "Pay & place order"}
+          <PiLock /> {busy ? "Processing…" : "Pay & place order"}
         </button>
         <p className="shipping__terms span-2">
           By placing this order you agree to our <Link to={policyPath("terms")} target="_blank">Terms</Link>,{" "}
