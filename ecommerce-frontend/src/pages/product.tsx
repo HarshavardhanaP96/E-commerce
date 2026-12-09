@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
@@ -114,10 +114,10 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
         <section className="gallery" aria-label="Product images">
           <div className="gallery__main">
             {images[imageIndex] && (
-              <>
+              <Fragment key={images[imageIndex]}>
                 <img className="gallery__backdrop" src={transformImage(images[imageIndex])} alt="" aria-hidden />
                 <img src={transformImage(images[imageIndex])} alt={product.name} />
-              </>
+              </Fragment>
             )}
           </div>
           {images.length > 1 && (
@@ -205,7 +205,7 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
               <button onClick={() => setQuantity((q) => q - 1)} disabled={quantity <= 1} aria-label="Decrease quantity">
                 <LuMinus />
               </button>
-              <span aria-live="polite">{quantity}</span>
+              <span key={quantity} aria-live="polite">{quantity}</span>
               <button onClick={() => setQuantity((q) => q + 1)} disabled={quantity >= room} aria-label="Increase quantity">
                 <LuPlus />
               </button>

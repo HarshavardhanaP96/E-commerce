@@ -717,6 +717,20 @@ img {
   }
 }
 
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    scale: 1.04;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes count-pop {
   40% {
     scale: 1.35;

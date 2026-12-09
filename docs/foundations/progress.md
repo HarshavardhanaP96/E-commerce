@@ -1,16 +1,17 @@
 # Progress
 
-**Goal:** a more modern, engaging storefront: display typography and purposeful motion (branch `feat/store-motion`).
+**Goal:** a more modern, engaging storefront: display typography and purposeful motion.
 
 **Done**
-- Type: store h1 up to 72px (Bricolage, opsz 96, weight 800, -0.04em); headings `text-wrap: balance`,
-  paragraphs `pretty`; prices in the display face; themed `::selection` and caret.
-- Motion (one focal moment, the rest feedback): hero headline rises out of a mask, copy and button follow,
-  the three shelf photos are set down one after another and fan out on hover. Category chips fill with ink
-  from the bottom; product cards lift, zoom the photo and turn the + on hover; cards rise in as they scroll
-  into view (`animation-timeline: view()`, other browsers just show them); header and bottom-nav cart
-  badges pop when the count changes; footer links get a drawn underline.
-- Reduced motion: the existing global `prefers-reduced-motion` rule ends every animation at its final state.
-- Checked: frontend tests, lint, build green; desktop 1280 and mobile 375 in the browser, no console errors.
+- Home, header, cards, footer (`feat/store-motion`): merged into `dev` and pushed as 60266d2 on 2026-12-09.
+- Product page (branch `feat/product-motion`):
+  - Type: name in Bricolage 800 (32 → 48px, -0.035em), price in the display face.
+  - Motion: the main photo comes into focus (blur → sharp) on load and on every image or variant change
+    (the image is keyed by its source); the name rises out of a mask, then brand, price, stock, buy row,
+    delivery and description follow 50ms apart. Photo zooms slightly on hover; thumbnails lift; option
+    chips and swatches press in; the quantity pops when it changes; the add button tilts its bag on hover.
+  - Shared keyframes `focus-in` and `fade-in` live in `app.scss`; `rise`, `rise-mask` in `_home.scss`.
+- Checked: tests, lint, build green; product page at 1280 and 375 in the browser, no console errors.
+  Demo products have no options or extra photos, so the image-swap replay was not seen in the browser.
 
-**Next:** owner review in the browser → merge into `dev`.
+**Next:** owner review → merge `feat/product-motion` into `dev`.
