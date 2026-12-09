@@ -53,7 +53,7 @@ const Header = () => {
 
       <Link onClick={() => setIsOpen(false)} to={"/cart"} aria-label={`Cart, ${cartCount} items`} title="Cart">
         <LuShoppingBag />
-        {cartCount > 0 && <span className="header__count">{cartCount > 99 ? "99+" : cartCount}</span>}
+        {cartCount > 0 && <span key={cartCount} className="header__count">{cartCount > 99 ? "99+" : cartCount}</span>}
       </Link>
 
       {user?._id ? (

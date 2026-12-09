@@ -152,10 +152,16 @@
       @include focus-ring;
     }
 
+    a,
+    .footer__link {
+      background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+      transition: background-size 300ms var(--ease-out), color $transition-fast;
+    }
+
     a:hover,
     .footer__link:hover {
       color: $color-text-primary;
-      text-decoration: underline;
+      background-size: 100% 1px;
     }
   }
 

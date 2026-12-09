@@ -22,6 +22,7 @@
 
   // ---- motion ----
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); // confident arrivals: entrances, reveals
   --dur-fast: 120ms;
   --dur: 200ms;
 }
@@ -58,7 +59,7 @@
 
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--font-sans);
   --weight-heading: 700;
-  --tracking-heading: -0.02em;
+  --tracking-heading: -0.03em;
 
   // type scale (16px base, fluid headings)
   --fs-caption: 0.8125rem; // 13
@@ -68,7 +69,7 @@
   --fs-h4: 1.25rem; // 20
   --fs-h3: 1.5rem; // 24
   --fs-h2: clamp(1.75rem, 1.35rem + 1.2vw, 2.25rem); // 28 → 36
-  --fs-h1: clamp(2.25rem, 1.4rem + 3vw, 3.5rem); // 36 → 56
+  --fs-h1: clamp(2.5rem, 1.5rem + 4vw, 4.5rem); // 40 → 72
 
   --radius-sm: 8px;
   --radius-md: 12px;

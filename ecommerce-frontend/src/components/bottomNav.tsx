@@ -48,7 +48,7 @@ const BottomNav = () => {
       <NavLink to={"/cart"} aria-label={`Cart, ${cartCount} items`}>
         <LuShoppingBag />
         {cartCount > 0 && (
-          <span className="bottom-nav__count" aria-hidden="true">
+          <span key={cartCount} className="bottom-nav__count" aria-hidden="true">
             {cartCount > 99 ? "99+" : cartCount}
           </span>
         )}
