@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { LuChevronDown, LuSearch } from "react-icons/lu";
+import { PiCaretDown, PiMagnifyingGlassBold } from "react-icons/pi";
 import { HELP_ARTICLES, HELP_CATEGORIES, HelpCategory } from "../help/articles";
 import { BUSINESS } from "../legal/policies";
 
@@ -23,7 +23,7 @@ const Help = () => {
       <header className="help__head">
         <h1>How can we help?</h1>
         <label className="help__search">
-          <LuSearch aria-hidden />
+          <PiMagnifyingGlassBold aria-hidden />
           <input
             type="search"
             value={query}
@@ -69,7 +69,7 @@ const Help = () => {
               <details key={a.id} className="help__item">
                 <summary>
                   <span>{a.question}</span>
-                  <LuChevronDown aria-hidden />
+                  <PiCaretDown aria-hidden />
                 </summary>
                 <div className="help__answer">
                   {a.answer.map((line) => (

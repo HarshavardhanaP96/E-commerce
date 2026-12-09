@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { LuChevronLeft, LuChevronRight, LuSearch, LuSearchX, LuSlidersHorizontal, LuX } from "react-icons/lu";
+import { PiCaretLeft, PiCaretRight, PiMagnifyingGlassBold, PiSlidersHorizontal, PiX } from "react-icons/pi";
 import ProductCard from "../components/productCard";
 import {
   useCategoriesQuery,
@@ -224,7 +224,7 @@ const Search = () => {
           {searchedData && <span>{searchedData.total} {searchedData.total === 1 ? "product" : "products"}</span>}
         </header>
         <label className="search-page__box">
-          <LuSearch aria-hidden />
+          <PiMagnifyingGlassBold aria-hidden />
           <input
             type="search"
             placeholder="Search products"
@@ -235,7 +235,7 @@ const Search = () => {
         </label>
 
         <button type="button" className="btn search-page__filters-btn" onClick={() => setFiltersOpen(true)}>
-          <LuSlidersHorizontal aria-hidden /> Filters{chips.length > 0 && ` (${chips.length})`}
+          <PiSlidersHorizontal aria-hidden /> Filters{chips.length > 0 && ` (${chips.length})`}
         </button>
 
         {chips.length > 0 && (
@@ -248,7 +248,7 @@ const Search = () => {
                 onClick={() => clearFilter(f.key)}
                 aria-label={`Remove filter ${f.label}`}
               >
-                {f.label} <LuX aria-hidden />
+                {f.label} <PiX aria-hidden />
               </button>
             ))}
             <button type="button" className="link-button" onClick={clearAll}>
@@ -265,7 +265,7 @@ const Search = () => {
           <div className="product-grid">
             {searchedData?.products.length === 0 && (
               <div className="empty-state">
-                <LuSearchX />
+                <PiMagnifyingGlassBold />
                 <p>No products match your filters.</p>
                 {chips.length > 0 && (
                   <button type="button" className="btn" onClick={clearAll}>
@@ -287,7 +287,7 @@ const Search = () => {
               onClick={() => setPage((prev) => prev - 1)}
               aria-label="Previous page"
             >
-              <LuChevronLeft /> Prev
+              <PiCaretLeft /> Prev
             </button>
 
             <span>
@@ -299,7 +299,7 @@ const Search = () => {
               onClick={() => setPage((prev) => prev + 1)}
               aria-label="Next page"
             >
-              Next <LuChevronRight />
+              Next <PiCaretRight />
             </button>
           </nav>
         )}

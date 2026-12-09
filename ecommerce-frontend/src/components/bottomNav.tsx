@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LuHome, LuLogIn, LuSearch, LuShoppingBag, LuUser } from "react-icons/lu";
+import {
+  PiMagnifyingGlassBold,
+  PiMagnifyingGlassFill,
+  PiShoppingCartSimple,
+  PiShoppingCartSimpleFill,
+  PiStorefront,
+  PiStorefrontFill,
+  PiUserCircle,
+  PiUserCircleFill,
+} from "react-icons/pi";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { transformImage } from "../utils/features";
@@ -35,24 +44,37 @@ const BottomNav = () => {
 
   return (
     <nav className="bottom-nav" aria-label="Primary">
+      {/* The active tab shows the filled icon. */}
       <NavLink to={"/"} end>
-        <LuHome />
-        <span>Home</span>
+        {({ isActive }) => (
+          <>
+            {isActive ? <PiStorefrontFill /> : <PiStorefront />}
+            <span>Home</span>
+          </>
+        )}
       </NavLink>
 
       <NavLink to={"/search"}>
-        <LuSearch />
-        <span>Search</span>
+        {({ isActive }) => (
+          <>
+            {isActive ? <PiMagnifyingGlassFill /> : <PiMagnifyingGlassBold />}
+            <span>Search</span>
+          </>
+        )}
       </NavLink>
 
       <NavLink to={"/cart"} aria-label={`Cart, ${cartCount} items`}>
-        <LuShoppingBag />
-        {cartCount > 0 && (
-          <span key={cartCount} className="bottom-nav__count" aria-hidden="true">
-            {cartCount > 99 ? "99+" : cartCount}
-          </span>
+        {({ isActive }) => (
+          <>
+            {isActive ? <PiShoppingCartSimpleFill /> : <PiShoppingCartSimple />}
+            {cartCount > 0 && (
+              <span key={cartCount} className="bottom-nav__count" aria-hidden="true">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
+            <span>Cart</span>
+          </>
         )}
-        <span>Cart</span>
       </NavLink>
 
       {user?._id ? (
@@ -65,8 +87,10 @@ const BottomNav = () => {
           >
             {user.photo ? (
               <img className="bottom-nav__avatar" src={transformImage(user.photo)} alt="" />
+            ) : isAccountRoute(pathname) ? (
+              <PiUserCircleFill />
             ) : (
-              <LuUser />
+              <PiUserCircle />
             )}
             <span>Account</span>
           </button>
@@ -84,8 +108,12 @@ const BottomNav = () => {
         </>
       ) : (
         <NavLink to={"/login"}>
-          <LuLogIn />
-          <span>Sign in</span>
+          {({ isActive }) => (
+            <>
+              {isActive ? <PiUserCircleFill /> : <PiUserCircle />}
+              <span>Sign in</span>
+            </>
+          )}
         </NavLink>
       )}
     </nav>

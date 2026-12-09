@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LuAlertCircle, LuCheck, LuShoppingBag } from "react-icons/lu";
+import { PiCheck, PiShoppingCartSimple, PiWarningCircle } from "react-icons/pi";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import CartItems from "../components/cartItems";
@@ -80,7 +80,7 @@ const Cart = () => {
           ))
         ) : (
           <div className="empty-state">
-            <LuShoppingBag />
+            <PiShoppingCartSimple />
             <p>Your cart is empty.</p>
             <Link to="/search">Start shopping</Link>
           </div>
@@ -107,12 +107,12 @@ const Cart = () => {
         {couponCode.trim() && !isFetching &&
           (valid ? (
             <span className="green">
-              <LuCheck /> {formatMoney(discount)} off with <code>{coupon}</code>
+              <PiCheck /> {formatMoney(discount)} off with <code>{coupon}</code>
             </span>
           ) : (
             couponMessage && (
               <span className="red">
-                <LuAlertCircle /> {couponMessage}
+                <PiWarningCircle /> {couponMessage}
               </span>
             )
           ))}

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { LuRuler, LuX } from "react-icons/lu";
+import { PiRuler, PiX } from "react-icons/pi";
 import { SizeChart } from "../types/types";
 
 /** "Size guide" link that opens the product's measurement table in a modal dialog. */
@@ -9,7 +9,7 @@ const SizeGuide = ({ chart, productName }: { chart: SizeChart; productName: stri
   return (
     <>
       <button type="button" className="size-guide__open" onClick={() => dialog.current?.showModal()}>
-        <LuRuler /> Size guide
+        <PiRuler /> Size guide
       </button>
       <dialog
         ref={dialog}
@@ -21,7 +21,7 @@ const SizeGuide = ({ chart, productName }: { chart: SizeChart; productName: stri
         <header>
           <h2 id="size-guide-title">Size guide · {productName}</h2>
           <button type="button" onClick={() => dialog.current?.close()} aria-label="Close size guide">
-            <LuX />
+            <PiX />
           </button>
         </header>
         <div className="size-guide__table">

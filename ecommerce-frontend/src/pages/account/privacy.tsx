@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import toast from "react-hot-toast";
-import { LuDownload, LuTrash2 } from "react-icons/lu";
+import { PiDownloadSimple, PiTrash } from "react-icons/pi";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { errorMessage } from "../../redux/api/baseQuery";
@@ -116,7 +116,7 @@ const PrivacySettings = () => {
         <h2>Download your data</h2>
         <p>A JSON file with your profile, your orders and your consent history.</p>
         <button type="button" className="privacy-settings__secondary" onClick={exportData}>
-          <LuDownload /> Download my data
+          <PiDownloadSimple /> Download my data
         </button>
       </section>
 
@@ -141,7 +141,7 @@ const PrivacySettings = () => {
               <span>I understand this can't be undone.</span>
             </label>
             <button type="submit" disabled={!confirmed || !password || deleting}>
-              <LuTrash2 /> {deleting ? "Deleting…" : "Delete my account"}
+              <PiTrash /> {deleting ? "Deleting…" : "Delete my account"}
             </button>
           </form>
         )}

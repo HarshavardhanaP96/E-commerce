@@ -1,7 +1,7 @@
 import { brand } from "../tenant/tenant";
 import { CSSProperties, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { LuArrowRight, LuPackageOpen } from "react-icons/lu";
+import { PiArrowRight, PiPackage } from "react-icons/pi";
 import ProductCard from "../components/productCard";
 import { useCategoriesQuery, useLatestProductsQuery } from "../redux/api/productAPI";
 import toast from "react-hot-toast";
@@ -49,7 +49,7 @@ const Home = () => {
           <h1 id="hero-title">{brand.name}</h1>
           <p>New products every week, picked for everyday use.</p>
           <Link to="/search" className="hero__cta">
-            Shop all products <LuArrowRight aria-hidden />
+            Shop all products <PiArrowRight aria-hidden />
           </Link>
         </div>
         <div className="hero__shelf" aria-hidden>
@@ -84,13 +84,13 @@ const Home = () => {
             <Link to="/search" className="view-all-tile">
               <strong>Browse all products</strong>
               <span>
-                Search, filter and sort everything in the shop <LuArrowRight aria-hidden />
+                Search, filter and sort everything in the shop <PiArrowRight aria-hidden />
               </span>
             </Link>
           </>
         ) : (
           <div className="empty-state">
-            <LuPackageOpen />
+            <PiPackage />
             <p>No products yet. Check back soon.</p>
           </div>
         )}

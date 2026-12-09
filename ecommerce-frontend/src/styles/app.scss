@@ -621,6 +621,11 @@ img {
       // NavLink sets .active; the account button sets it for /login and /orders.
       &.active {
         color: $color-accent-text;
+
+        // The filled icon swaps in on activation; a short pop marks the change.
+        > svg {
+          animation: count-pop 350ms var(--ease-out);
+        }
       }
     }
   }

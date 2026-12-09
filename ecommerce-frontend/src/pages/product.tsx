@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
-import { LuArrowLeft, LuMinus, LuPlus, LuShoppingBag, LuTruck } from "react-icons/lu";
+import { PiArrowLeft, PiMinus, PiPlus, PiShoppingCartSimple, PiTruck } from "react-icons/pi";
 import Loader from "../components/loader";
 import SizeGuide from "../components/sizeGuide";
 import { useProductDetailsQuery } from "../redux/api/productAPI";
@@ -107,7 +107,7 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
   return (
     <div className="product-page">
       <Link to="/search" className="product-page__back">
-        <LuArrowLeft /> All products
+        <PiArrowLeft /> All products
       </Link>
 
       <div className="product-page__grid">
@@ -203,15 +203,15 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
           <div className="product-info__buy">
             <div className="stepper">
               <button onClick={() => setQuantity((q) => q - 1)} disabled={quantity <= 1} aria-label="Decrease quantity">
-                <LuMinus />
+                <PiMinus />
               </button>
               <span key={quantity} aria-live="polite">{quantity}</span>
               <button onClick={() => setQuantity((q) => q + 1)} disabled={quantity >= room} aria-label="Increase quantity">
-                <LuPlus />
+                <PiPlus />
               </button>
             </div>
             <button className="product-info__add" onClick={addHandler} disabled={!available || soldOut}>
-              <LuShoppingBag /> {withVariants && !variant ? "Select options" : "Add to cart"}
+              <PiShoppingCartSimple /> {withVariants && !variant ? "Select options" : "Add to cart"}
             </button>
           </div>
           {inCart > 0 && (
@@ -221,7 +221,7 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
           )}
 
           <div className="product-info__delivery">
-            <LuTruck aria-hidden />
+            <PiTruck aria-hidden />
             <p>
               {shippingNote(commerce, formatMoney)}{" "}
               <Link to={policyPath("refunds")}>Returns and refunds</Link>

@@ -1,4 +1,4 @@
-import { LuMinus, LuPlus, LuTrash2 } from "react-icons/lu";
+import { PiMinus, PiPlus, PiTrash } from "react-icons/pi";
 import { Link } from "react-router-dom";
 import { CartItem } from "../types/types";
 import { formatMoney, transformImage } from "../utils/features";
@@ -35,7 +35,7 @@ const CartItems = ({
           aria-label="Decrease quantity"
           disabled={quantity <= 1}
         >
-          <LuMinus />
+          <PiMinus />
         </button>
         <span aria-live="polite">{quantity}</span>
         <button
@@ -43,7 +43,7 @@ const CartItems = ({
           aria-label="Increase quantity"
           disabled={quantity >= cartItem.stock}
         >
-          <LuPlus />
+          <PiPlus />
         </button>
       </div>
 
@@ -52,7 +52,7 @@ const CartItems = ({
         aria-label={`Remove ${name} from cart`}
         title="Remove"
       >
-        <LuTrash2 />
+        <PiTrash />
       </button>
     </div>
   );
