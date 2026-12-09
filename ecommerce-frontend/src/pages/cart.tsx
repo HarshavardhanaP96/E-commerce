@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PiCheck, PiShoppingBagOpen, PiWarningCircle } from "react-icons/pi";
+import { PiCheck, PiShoppingCartSimple, PiWarningCircle } from "react-icons/pi";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import CartItems from "../components/cartItems";
@@ -80,7 +80,7 @@ const Cart = () => {
           ))
         ) : (
           <div className="empty-state">
-            <PiShoppingBagOpen />
+            <PiShoppingCartSimple />
             <p>Your cart is empty.</p>
             <Link to="/search">Start shopping</Link>
           </div>

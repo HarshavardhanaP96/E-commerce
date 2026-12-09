@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  PiHouse,
-  PiHouseFill,
-  PiMagnifyingGlass,
+  PiMagnifyingGlassBold,
   PiMagnifyingGlassFill,
-  PiShoppingBagOpen,
-  PiShoppingBagOpenFill,
-  PiSignIn,
-  PiSignInFill,
-  PiUser,
-  PiUserFill,
+  PiShoppingCartSimple,
+  PiShoppingCartSimpleFill,
+  PiStorefront,
+  PiStorefrontFill,
+  PiUserCircle,
+  PiUserCircleFill,
 } from "react-icons/pi";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
@@ -50,7 +48,7 @@ const BottomNav = () => {
       <NavLink to={"/"} end>
         {({ isActive }) => (
           <>
-            {isActive ? <PiHouseFill /> : <PiHouse />}
+            {isActive ? <PiStorefrontFill /> : <PiStorefront />}
             <span>Home</span>
           </>
         )}
@@ -59,7 +57,7 @@ const BottomNav = () => {
       <NavLink to={"/search"}>
         {({ isActive }) => (
           <>
-            {isActive ? <PiMagnifyingGlassFill /> : <PiMagnifyingGlass />}
+            {isActive ? <PiMagnifyingGlassFill /> : <PiMagnifyingGlassBold />}
             <span>Search</span>
           </>
         )}
@@ -68,7 +66,7 @@ const BottomNav = () => {
       <NavLink to={"/cart"} aria-label={`Cart, ${cartCount} items`}>
         {({ isActive }) => (
           <>
-            {isActive ? <PiShoppingBagOpenFill /> : <PiShoppingBagOpen />}
+            {isActive ? <PiShoppingCartSimpleFill /> : <PiShoppingCartSimple />}
             {cartCount > 0 && (
               <span key={cartCount} className="bottom-nav__count" aria-hidden="true">
                 {cartCount > 99 ? "99+" : cartCount}
@@ -90,9 +88,9 @@ const BottomNav = () => {
             {user.photo ? (
               <img className="bottom-nav__avatar" src={transformImage(user.photo)} alt="" />
             ) : isAccountRoute(pathname) ? (
-              <PiUserFill />
+              <PiUserCircleFill />
             ) : (
-              <PiUser />
+              <PiUserCircle />
             )}
             <span>Account</span>
           </button>
@@ -112,7 +110,7 @@ const BottomNav = () => {
         <NavLink to={"/login"}>
           {({ isActive }) => (
             <>
-              {isActive ? <PiSignInFill /> : <PiSignIn />}
+              {isActive ? <PiUserCircleFill /> : <PiUserCircle />}
               <span>Sign in</span>
             </>
           )}

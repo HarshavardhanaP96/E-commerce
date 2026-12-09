@@ -1,7 +1,7 @@
 import { brand } from "../tenant/tenant";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { PiBookOpen, PiMagnifyingGlass, PiShoppingBagOpen, PiSignIn, PiUser } from "react-icons/pi";
+import { PiBookOpen, PiMagnifyingGlassBold, PiShoppingCartSimple, PiUserCircle } from "react-icons/pi";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
 import { transformImage } from "../utils/features";
@@ -48,11 +48,11 @@ const Header = () => {
       )}
 
       <Link onClick={() => setIsOpen(false)} to={"/search"} aria-label="Search products" title="Search">
-        <PiMagnifyingGlass />
+        <PiMagnifyingGlassBold />
       </Link>
 
       <Link onClick={() => setIsOpen(false)} to={"/cart"} aria-label={`Cart, ${cartCount} items`} title="Cart">
-        <PiShoppingBagOpen />
+        <PiShoppingCartSimple />
         {cartCount > 0 && <span key={cartCount} className="header__count">{cartCount > 99 ? "99+" : cartCount}</span>}
       </Link>
 
@@ -66,7 +66,7 @@ const Header = () => {
              {user?.photo ? (
                 <img className="header__avatar" src={transformImage(user.photo)} alt={user?.name || "User"} />
              ) : (
-                <PiUser />
+                <PiUserCircle />
              )}
           </button>
 
@@ -76,7 +76,7 @@ const Header = () => {
         </>
       ) : (
         <Link to={"/login"} aria-label="Sign in" title="Sign in">
-          <PiSignIn />
+          <PiUserCircle />
         </Link>
       )}
     </nav>

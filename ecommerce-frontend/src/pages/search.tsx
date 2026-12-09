@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PiCaretLeft, PiCaretRight, PiMagnifyingGlass, PiSlidersHorizontal, PiX } from "react-icons/pi";
+import { PiCaretLeft, PiCaretRight, PiMagnifyingGlassBold, PiSlidersHorizontal, PiX } from "react-icons/pi";
 import ProductCard from "../components/productCard";
 import {
   useCategoriesQuery,
@@ -224,7 +224,7 @@ const Search = () => {
           {searchedData && <span>{searchedData.total} {searchedData.total === 1 ? "product" : "products"}</span>}
         </header>
         <label className="search-page__box">
-          <PiMagnifyingGlass aria-hidden />
+          <PiMagnifyingGlassBold aria-hidden />
           <input
             type="search"
             placeholder="Search products"
@@ -265,7 +265,7 @@ const Search = () => {
           <div className="product-grid">
             {searchedData?.products.length === 0 && (
               <div className="empty-state">
-                <PiMagnifyingGlass />
+                <PiMagnifyingGlassBold />
                 <p>No products match your filters.</p>
                 {chips.length > 0 && (
                   <button type="button" className="btn" onClick={clearAll}>

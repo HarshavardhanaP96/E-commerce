@@ -18,6 +18,8 @@
 - Icons (branch `feat/store-icons`): storefront moved from Lucide to Phosphor (react-icons `pi`, already
   installed). Outline everywhere; the active bottom-nav tab shows the filled icon with a short pop.
   Admin and platform console still use Lucide on purpose (separate "ink console" look).
+  Owner picked the main icons: Storefront (home), bold magnifying glass (search, also in the search
+  fields), simple shopping cart (cart, also the add button and empty cart), user circle (sign in and account).
   Checked: tests, lint, build green; home and cart at 375, product page at 1280.
 
 **Next:** owner review → merge `feat/store-icons` into `dev` → push `dev`.

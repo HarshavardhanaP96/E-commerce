@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
-import { PiArrowLeft, PiMinus, PiPlus, PiShoppingBagOpen, PiTruck } from "react-icons/pi";
+import { PiArrowLeft, PiMinus, PiPlus, PiShoppingCartSimple, PiTruck } from "react-icons/pi";
 import Loader from "../components/loader";
 import SizeGuide from "../components/sizeGuide";
 import { useProductDetailsQuery } from "../redux/api/productAPI";
@@ -211,7 +211,7 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
               </button>
             </div>
             <button className="product-info__add" onClick={addHandler} disabled={!available || soldOut}>
-              <PiShoppingBagOpen /> {withVariants && !variant ? "Select options" : "Add to cart"}
+              <PiShoppingCartSimple /> {withVariants && !variant ? "Select options" : "Add to cart"}
             </button>
           </div>
           {inCart > 0 && (
