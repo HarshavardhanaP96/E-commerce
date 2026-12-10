@@ -276,6 +276,27 @@ class MongoProductRepository implements ProductRepository {
         return result.getModifiedCount() == 1;
     }
 
+    @Override
+    public void applyRating(String id, int oldStars, int newStars) {
+        // Products from before ratings have no array, and $inc on "ratingStars.2" would create an object, not an
+        // array. Only one of several racing initialisers matches, and every $inc below runs after its own init.
+        mongo.updateFirst(Query.query(Criteria.where("id").is(id).and("ratingStars").exists(false)),
+                new Update().set("ratingStars", List.of(0, 0, 0, 0, 0)), ProductDocument.class);
+        Update update = new Update().inc("ratingSum", newStars - oldStars).inc("ratingStars." + (newStars - 1), 1);
+        if (oldStars == 0) {
+            update.inc("ratingCount", 1);
+        } else {
+            update.inc("ratingStars." + (oldStars - 1), -1);
+        }
+        mongo.updateFirst(Query.query(Criteria.where("id").is(id)), update, ProductDocument.class);
+    }
+
+    @Override
+    public void setRating(String id, com.sixpack.product.ProductRating rating) {
+        mongo.updateFirst(Query.query(Criteria.where("id").is(id)), new Update().set("ratingCount", rating.count())
+                .set("ratingSum", rating.sum()).set("ratingStars", rating.stars()), ProductDocument.class);
+    }
+
     /** Matches ACTIVE products and legacy documents with no status at all. */
     private static Criteria publicOnly() {
         return Criteria.where("status").nin(ProductStatus.DRAFT.name(), ProductStatus.ARCHIVED.name());
@@ -292,7 +313,9 @@ class MongoProductRepository implements ProductRepository {
     private static Product toDomain(ProductDocument d) {
         ProductDetails details = new ProductDetails(d.slug, d.sku, d.description, d.brand, d.mrp, d.taxRate, d.hsn,
                 ProductStatus.fromStored(d.status), d.tags, d.images, d.categoryId, d.countryOfOrigin,
-                toDomain(d.variants), d.lowStockThreshold, toDomain(d.sizeChart));
+                toDomain(d.variants), d.lowStockThreshold, toDomain(d.sizeChart),
+                new com.sixpack.product.ProductRating(d.ratingCount == null ? 0 : d.ratingCount,
+                        d.ratingSum == null ? 0 : d.ratingSum, d.ratingStars));
         return new Product(d.id, d.name, d.photo, d.price == null ? 0 : d.price, d.stock == null ? 0 : d.stock,
                 d.category, d.createdAt, details);
     }

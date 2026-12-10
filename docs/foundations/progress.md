@@ -1,25 +1,27 @@
 # Progress
 
-**Goal:** a more modern, engaging storefront: display typography and purposeful motion.
+## Current task: product galleries and verified-buyer ratings (branch `feat/gallery-ratings`, 2026-12-10)
 
-**Done**
-- Home, header, cards, footer (`feat/store-motion`): merged into `dev` and pushed as 60266d2 on 2026-12-09.
-- Product page (branch `feat/product-motion`):
-  - Type: name in Bricolage 800 (32 → 48px, -0.035em), price in the display face.
-  - Motion: the main photo comes into focus (blur → sharp) on load and on every image or variant change
-    (the image is keyed by its source); the name rises out of a mask, then brand, price, stock, buy row,
-    delivery and description follow 50ms apart. Photo zooms slightly on hover; thumbnails lift; option
-    chips and swatches press in; the quantity pops when it changes; the add button tilts its bag on hover.
-  - Shared keyframes `focus-in` and `fade-in` live in `app.scss`; `rise`, `rise-mask` in `_home.scss`.
-- Checked: tests, lint, build green; product page at 1280 and 375 in the browser, no console errors.
-  Demo products have no options or extra photos, so the image-swap replay was not seen in the browser.
+Contract: `docs/foundations/contracts.md` → "Product gallery and ratings".
 
-- Product page merged into local `dev` as 5720318 (not pushed yet).
-- Icons (branch `feat/store-icons`): storefront moved from Lucide to Phosphor (react-icons `pi`, already
-  installed). Outline everywhere; the active bottom-nav tab shows the filled icon with a short pop.
-  Admin and platform console still use Lucide on purpose (separate "ink console" look).
-  Owner picked the main icons: Storefront (home), bold magnifying glass (search, also in the search
-  fields), simple shopping cart (cart, also the add button and empty cart), user circle (sign in and account).
-  Checked: tests, lint, build green; home and cart at 375, product page at 1280.
+Done (merged into `feat/gallery-ratings`, not yet into `dev`):
+- Uploads are re-encoded to 1600/960/480 px (JPEG q0.82, PNG when transparent, WEBP as-is), 40 MP guard,
+  served with a one-year immutable cache. Gallery limit 5 → 10.
+- Demo catalog: 5–10 generated gallery images per demo product; older demo stores are topped up on start.
+- Ratings: `product_ratings` (one per user per product), counters on the product (count, sum, stars[5]) updated
+  atomically; only buyers with a paid, non-refunded order may rate; `PRODUCT_RATED` audited; demo ratings seeded.
+- Storefront: product gallery carousel (4.5 s autoplay, pauses on hover/focus/touch/hidden, none under reduced
+  motion), card rating row and hover image cycling, srcset on resized images, ratings section with histogram and
+  star input, optimistic rating update.
+- Admin audit filter lists `PRODUCT_RATED`.
 
-**Next:** owner review → merge `feat/store-icons` into `dev` → push `dev`.
+Checked: frontend 300 tests, lint, build; Docker stack rebuilt and the home page, product page and mobile checked
+in the browser (autoplay, srcset, ratings, no console errors).
+
+Open:
+- Home/search cards keep the old average until their list refetches (no tag invalidation, saves a GET).
+- An admin product edit re-saves the whole document and could overwrite a concurrent counter change; `recount` repairs.
+- Ratings of erased users are kept.
+- Card main photos uploaded before this change have no smaller sizes (no srcset) until re-uploaded.
+
+Next: merge `feat/gallery-ratings` into `dev` (ask first), then push (ask first).

@@ -68,6 +68,7 @@ class SecurityConfig {
                         .requestMatchers(GET, "/api/v1/product/admin-products", "/api/v1/product/low-stock",
                                 "/api/v1/product/export").hasRole(ADMIN)
                         .requestMatchers(GET, "/api/v1/product/**").permitAll()
+                        .requestMatchers(POST, "/api/v1/product/*/rating").authenticated()
                         .requestMatchers("/api/v1/product/**").hasRole(ADMIN)
                         .requestMatchers(GET, "/api/v1/category", "/api/v1/category/**").permitAll()
                         .requestMatchers("/api/v1/category", "/api/v1/category/**").hasRole(ADMIN)

@@ -46,6 +46,10 @@ class ProductDocument extends TenantDocument {
     String countryOfOrigin;
     Integer lowStockThreshold;
     SizeChartDoc sizeChart;
+    /** Rating counters; absent on products nobody rated. Written only by the atomic rating operations. */
+    Integer ratingCount;
+    Long ratingSum;
+    List<Integer> ratingStars;
     /** Absent for simple and legacy products. Only written through the variant operations. */
     VariantsDoc variants;
     /** Bumped by every stock change so a variant-structure write can detect a concurrent sale. */

@@ -11,12 +11,17 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +31,7 @@ import org.springframework.stereotype.Component;
 class LocalFileStorage implements FileStorage {
 
     static final String PUBLIC_PREFIX = "uploads/";
+    private static final Pattern FULL_SIZE = Pattern.compile("(.+)-1600\\.(jpg|png)");
     private static final Logger log = LoggerFactory.getLogger(LocalFileStorage.class);
 
     private final Path root;
@@ -48,20 +54,34 @@ class LocalFileStorage implements FileStorage {
         }
         ImageType type = ImageType.detect(content)
                 .orElseThrow(() -> ApiException.badRequest("photo: only JPEG, PNG, GIF or WEBP images are allowed"));
-        reserve(content.length);
         LocalDate today = LocalDate.now();
         String tenantFolder = TenantContext.current().map(t -> t.id() + "/").orElse("");
-        String relative = "%s%d/%02d/%02d/%s.%s".formatted(tenantFolder, today.getYear(), today.getMonthValue(),
-                today.getDayOfMonth(), UUID.randomUUID(), type.extension());
-        Path target = root.resolve(relative);
+        String stem = "%s%d/%02d/%02d/%s".formatted(tenantFolder, today.getYear(), today.getMonthValue(),
+                today.getDayOfMonth(), UUID.randomUUID());
+        // relative path -> bytes; the -1600 file comes first and is the one callers keep
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        Optional<List<ImageResizer.Sized>> resized = ImageResizer.resize(content, type);
+        if (resized.isPresent()) {
+            resized.get().forEach(s -> files.put("%s-%d.%s".formatted(stem, s.size(), s.extension()), s.bytes()));
+        } else {
+            files.put(stem + "." + type.extension(), content);
+        }
+        long total = files.values().stream().mapToLong(b -> b.length).sum();
+        reserve(total);
+        List<Path> written = new ArrayList<>();
         try {
-            Files.createDirectories(target.getParent());
-            Files.write(target, content);
+            for (Map.Entry<String, byte[]> f : files.entrySet()) {
+                Path target = root.resolve(f.getKey());
+                Files.createDirectories(target.getParent());
+                Files.write(target, f.getValue());
+                written.add(target);
+            }
         } catch (IOException e) {
-            release(content.length);
+            written.forEach(w -> w.toFile().delete());
+            release(total);
             throw new UncheckedIOException("Could not store upload", e);
         }
-        return PUBLIC_PREFIX + relative;
+        return PUBLIC_PREFIX + files.keySet().iterator().next();
     }
 
     @Override
@@ -79,14 +99,23 @@ class LocalFileStorage implements FileStorage {
             log.warn("Refusing to delete path outside storage root: {}", path);
             return;
         }
-        try {
-            long size = Files.exists(target) ? Files.size(target) : 0;
-            boolean ownFile = TenantContext.current().map(t -> target.startsWith(root.resolve(t.id()))).orElse(false);
-            if (Files.deleteIfExists(target) && ownFile) {
-                release(size);
+        boolean ownFile = TenantContext.current().map(t -> target.startsWith(root.resolve(t.id()))).orElse(false);
+        List<Path> targets = new ArrayList<>(List.of(target));
+        Matcher m = FULL_SIZE.matcher(target.getFileName().toString());
+        if (m.matches()) { // a resized upload: the other sizes go with it
+            for (int size : new int[] {960, 480}) {
+                targets.add(target.resolveSibling(m.group(1) + "-" + size + "." + m.group(2)));
             }
-        } catch (IOException e) {
-            log.warn("Could not delete {}", path, e);
+        }
+        for (Path t : targets) {
+            try {
+                long size = Files.exists(t) ? Files.size(t) : 0;
+                if (Files.deleteIfExists(t) && ownFile) {
+                    release(size);
+                }
+            } catch (IOException e) {
+                log.warn("Could not delete {}", t, e);
+            }
         }
     }
 

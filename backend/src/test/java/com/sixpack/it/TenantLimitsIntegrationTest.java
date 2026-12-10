@@ -90,7 +90,8 @@ class TenantLimitsIntegrationTest extends TenantIntegrationTest {
     void uploadsStopAtTheStorageLimit() throws Exception {
         Tenant acme = createTenant("acme", "Acme Shop", "shop.acme.test");
         int image = TestImages.png().length;
-        setLimits(acme, Map.of("uploadBytes", image + image / 2)).andExpect(status().isOk());
+        // one upload stores three sizes (about 3 x image): the limit fits one upload, not two
+        setLimits(acme, Map.of("uploadBytes", image * 9 / 2)).andExpect(status().isOk());
         String admin = adminTokenFor(acme);
         newProduct(acme, admin, "One").andExpect(status().isCreated());
 

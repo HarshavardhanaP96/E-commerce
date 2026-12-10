@@ -80,4 +80,13 @@ public interface ProductRepository {
 
     /** Sets a variant's stock only if it still equals {@code expected}; keeps the product total in step. */
     boolean compareAndSetVariantStock(String productId, String variantId, int expected, int updated);
+
+    /**
+     * One atomic {@code $inc} on the rating counters: a first rating ({@code oldStars} 0) adds to count, sum and its
+     * star; a changed rating moves the sum and shifts one count between stars. Touches no other field.
+     */
+    void applyRating(String id, int oldStars, int newStars);
+
+    /** Overwrites the rating counters (a recount). */
+    void setRating(String id, com.sixpack.product.ProductRating rating);
 }

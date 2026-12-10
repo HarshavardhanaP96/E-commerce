@@ -14,6 +14,8 @@ public enum AuditAction {
     LOGIN_SUCCEEDED, LOGIN_FAILED, LOGIN_BLOCKED_SUSPENDED,
     PASSWORD_RESET_REQUESTED, PASSWORD_RESET_COMPLETED, EMAIL_VERIFIED,
     CONSENT_CHANGED,
+    /** A verified buyer rated a product, or changed their rating. */
+    PRODUCT_RATED,
     /** Platform administrator actions, recorded in the affected store's own log. */
     TENANT_CREATED, TENANT_UPDATED, TENANT_STATUS_CHANGED,
     TENANT_EXPORTED, TENANT_PURGED,

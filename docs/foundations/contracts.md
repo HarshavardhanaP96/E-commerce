@@ -448,6 +448,50 @@ price × quantity for product figures. Shares are percentages with 1 decimal. Ra
 - `GET /api-docs` (springdoc OpenAPI JSON), `/swagger-ui.html`. Both are disabled in prod (`SPRINGDOC_ENABLED=false`).
 - `GET /uploads/**`: static images, served with `X-Content-Type-Options: nosniff`.
 
+### Product gallery and ratings (branch `feat/gallery-ratings`, 2026-12-10)
+
+**Images (storage module).** `FileStorage.storeImage` keeps validating by magic number (max 5 MB), then for
+JPEG and PNG (and GIF, first frame) decodes with ImageIO, downscales so the longest side is at most 1600 px,
+and writes three files with the same random stem:
+`uploads/<tenant>/<y>/<m>/<d>/<uuid>-1600.jpg`, `<uuid>-960.jpg`, `<uuid>-480.jpg` (JPEG quality 0.82; PNG with
+transparency keeps PNG: `-1600.png` etc.). The returned path is always the `-1600` one. Images smaller than a
+size are not upscaled (that size is still written, at the source size). WEBP (no ImageIO codec) and anything
+ImageIO cannot decode is stored as uploaded with its old name and no siblings. `delete(path)` also deletes the
+`-960`/`-480` siblings of a `-1600` path. Quota counts all three files.
+
+**Gallery size.** A product holds up to 10 gallery images (`details.images`, was 5): multipart `images` max 10.
+
+**Rendering contract (frontend).** A path matching `/-1600\.(jpg|png)$/` has siblings: build
+`srcset="<…-480> 480w, <…-960> 960w, <…-1600> 1600w"` with a `sizes` per slot; any other path is used as is.
+
+**Ratings.** One rating (integer 1–5) per signed-in user per product, changeable; only **verified buyers**
+(the user has a paid order, not cancelled or refunded, that contains the product) may rate.
+- Collection `product_ratings`: `{_id, tenantId, productId, userId, stars, createdAt, updatedAt}`, unique index
+  `(tenantId, productId, userId)`.
+- Counters on the product document: `ratingCount` (int), `ratingSum` (long), `ratingStars` (int[5], count per
+  star 1..5). Average = `ratingSum / ratingCount`, rounded to 1 decimal in the API; 0 ratings → average `0`.
+- A rating write is one atomic upsert on `product_ratings` (findAndModify, returns the previous doc), then one
+  atomic `$inc` on the product: new rating → `count+1, sum+stars, stars[s]+1`; changed rating →
+  `sum+(new-old), stars[old]-1, stars[new]+1`; same stars → no product update. No read-modify-write of the
+  counters, so concurrent raters never lose an update. A crash between the two writes can leave counters off by
+  one rating: `RatingService.recount(productId)` rebuilds them from `product_ratings` (used by the demo seeder
+  and tests; no endpoint yet).
+- Audited as `PRODUCT_RATED` (entityType `product`, entityId the product id, before/after stars) via the audit
+  module, actor the user.
+
+`POST /product/{id}/rating` (signed in) body `{stars}` → 200 `{success, rating:{average, count, stars:[c1..c5]},
+myRating}`; 400 `stars: must be 1 to 5`; 401 signed out; 403 `Only customers who bought this product can rate
+it`; 404 unknown or non-public product. Rate-limited like other writes.
+
+Every `ProductView` (list, latest, search, details) gains `rating: {average, count}` (counts per star only on the
+details response as `rating.stars`). `GET /product/{id}` adds `myRating` (int or null) and `canRate` (bool) when
+the caller is signed in, so the product page needs no extra call.
+
+**Demo data (local only, `DEMO_CATALOG=true`).** Each demo product gets 5–10 generated gallery images (stored
+through `storeImage`, so compressed with siblings); on startup, demo products (brand `6Pack Demo`) with fewer than
+5 gallery images are topped up, so an existing local store is upgraded. Demo ratings: 3–40 ratings per demo
+product from synthetic user ids `demo-rater-<n>` written through the same counter path (not the buyer check).
+
 ## Error handling conventions
 Every error is `{"success": false, "message": "<human readable>"}` with the right status:
 400 validation or a bad id, 401 not authenticated or a bad token, 403 not an admin or not the owner, or a store

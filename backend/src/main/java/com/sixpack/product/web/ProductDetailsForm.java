@@ -24,7 +24,7 @@ record ProductDetailsForm(
         @Size(max = 64) String categoryId,
         @Size(max = 56) String countryOfOrigin,
         @PositiveOrZero @jakarta.validation.constraints.Max(1_000_000) Integer lowStockThreshold,
-        @Size(max = 5) List<MultipartFile> images) {
+        @Size(max = 10) List<MultipartFile> images) {
 
     DetailsCommand toCommand() {
         List<byte[]> files = images == null ? null : images.stream().map(Uploads::bytes)

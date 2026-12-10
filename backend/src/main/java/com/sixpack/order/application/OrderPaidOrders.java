@@ -25,6 +25,11 @@ class OrderPaidOrders implements PaidOrders {
     }
 
     @Override
+    public boolean hasBought(String userId, String productId) {
+        return orders.existsPaidWithProduct(userId, productId);
+    }
+
+    @Override
     public List<String> consentedBetween(Instant from, Instant to, int limit) {
         return orders.findConsentedIdsBetween(from, to, limit);
     }
