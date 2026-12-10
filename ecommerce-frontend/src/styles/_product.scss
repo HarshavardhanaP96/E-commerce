@@ -440,29 +440,6 @@
     font-size: var(--fs-body-sm);
     color: var(--text-2);
   }
-
-  &__desc {
-    margin: 0;
-    color: var(--text-2);
-    line-height: 1.6;
-    white-space: pre-line;
-  }
-
-  &__facts {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.25rem 1rem;
-    margin: 0;
-    font-size: var(--fs-body-sm);
-
-    dt {
-      color: var(--text-muted);
-    }
-
-    dd {
-      margin: 0;
-    }
-  }
 }
 
 .option {
@@ -682,5 +659,62 @@
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter: blur(10px);
     box-shadow: var(--shadow-md);
+  }
+}
+
+// Description | Specifications | Reviews tabs under the buy box (pages/product.tsx).
+.product-sections {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+  scroll-margin-top: calc(var(--header-h) + 1rem);
+
+  &__panel {
+    max-width: 60rem;
+  }
+
+  &__desc {
+    margin: 0;
+    color: var(--text-2);
+    line-height: 1.7;
+    white-space: pre-line;
+  }
+
+  // The ratings block brings its own section rule; inside a tab the tab list is the rule.
+  .ratings {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.specs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body-sm);
+
+  th,
+  td {
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    width: 35%;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  tr:nth-child(odd) {
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+}
+
+.similar {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+
+  h2 {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-display);
   }
 }

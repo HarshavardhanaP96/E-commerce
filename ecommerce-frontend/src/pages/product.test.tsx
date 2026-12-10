@@ -21,12 +21,18 @@ const product: Product = {
 };
 
 let current: Product = product;
+let similar: Product[] = [];
+const searchArgs = vi.fn();
 const rate = vi.fn();
 const toastError = vi.hoisted(() => vi.fn());
 
 vi.mock("../redux/api/productAPI", () => ({
   useProductDetailsQuery: () => ({ data: { success: true, product: current }, isLoading: false, isError: false }),
   useRateProductMutation: () => [rate, { isLoading: false }],
+  useSearchProductsQuery: (args: unknown, opts: unknown) => {
+    searchArgs(args, opts);
+    return { data: { success: true, products: similar, totalPage: 1 }, isLoading: false, isError: false };
+  },
 }));
 vi.mock("../utils/tracking", async (actual) => ({
   ...(await actual<typeof import("../utils/tracking")>()),
@@ -36,6 +42,7 @@ vi.mock("react-hot-toast", () => ({ default: { error: toastError, success: vi.fn
 
 beforeEach(() => {
   current = product;
+  similar = [];
   rate.mockImplementation(({ stars }: { stars: number }) => ({
     unwrap: () => Promise.resolve({ success: true, rating: { average: 4.5, count: 11 }, myRating: stars }),
   }));
@@ -45,12 +52,12 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const show = (user: User | null) => {
+const show = (user: User | null, path = "/product/p1") => {
   const store = configureStore({ reducer: { cartReducer: cartReducer.reducer, userReducer: userReducer.reducer } });
   if (user) store.dispatch(userReducer.actions.userExist(user));
   return render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={["/product/p1"]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/product/:id" element={<ProductPage />} />
         </Routes>
@@ -126,5 +133,74 @@ describe("Product page gallery", () => {
   it("renders the carousel with every picture", async () => {
     await show(null);
     expect(document.querySelectorAll(".gallery__thumbs li")).toHaveLength(2);
+  });
+});
+
+const tabs = () => [...document.querySelectorAll<HTMLElement>("[role=tab]")];
+const panel = (name: string) => document.querySelector<HTMLElement>(`[role=tabpanel][aria-labelledby=tab-${name}]`)!;
+
+describe("Product page sections", () => {
+  const full: Product = {
+    ...product,
+    brand: "6Pack",
+    countryOfOrigin: "India",
+    description: "Soft cotton tee.\nMachine wash cold.",
+    specifications: [
+      { name: "Material", value: "100% cotton" },
+      { name: "Fit", value: "Regular" },
+    ],
+  };
+
+  it("shows Description, Specifications and Reviews tabs, the description first", async () => {
+    current = full;
+    await show(null);
+    expect(tabs().map((t) => t.textContent)).toEqual(["Description", "Specifications", "Reviews (10)"]);
+    expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
+    expect(panel("description").hidden).toBe(false);
+    expect(panel("description").textContent).toContain("Machine wash cold.");
+    expect(panel("specs").hidden).toBe(true);
+    expect(panel("reviews").hidden).toBe(true);
+  });
+
+  it("lists the known facts, then the admin specifications in order", async () => {
+    current = full;
+    await show(null, "/product/p1?tab=specs");
+    expect(panel("specs").hidden).toBe(false);
+    const rows = [...panel("specs").querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => c.textContent));
+    expect(rows).toEqual([
+      ["Brand", "6Pack"],
+      ["Category", "tops"],
+      ["Country of origin", "India"],
+      ["Material", "100% cotton"],
+      ["Fit", "Regular"],
+    ]);
+  });
+
+  it("opens on Specifications when there is no description, and moves between tabs by click", async () => {
+    await show(null);
+    expect(tabs().map((t) => t.textContent)).toEqual(["Specifications", "Reviews (10)"]);
+    expect(panel("specs").hidden).toBe(false);
+    await click(tabs()[1]);
+    expect(panel("reviews").hidden).toBe(false);
+    expect(panel("reviews").querySelector("#ratings")).not.toBeNull();
+  });
+
+  it("shows similar products from the same category, without this one, at most 8", async () => {
+    similar = Array.from({ length: 10 }, (_, i) => ({ ...product, _id: i === 0 ? "p1" : `s${i}`, name: `Similar ${i}` }));
+    await show(null);
+    expect(searchArgs).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "tops", page: 1 }),
+      expect.objectContaining({ skip: false }),
+    );
+    const section = document.querySelector("[aria-labelledby=similar-title]")!;
+    const names = [...section.querySelectorAll(".product-card h3, .product-card [class*=name]")].map((n) => n.textContent);
+    expect(section.querySelectorAll(".product-card")).toHaveLength(8);
+    expect(names).not.toContain("Similar 0");
+  });
+
+  it("leaves out the similar section when nothing else is in the category", async () => {
+    similar = [product];
+    await show(null);
+    expect(document.querySelector("[aria-labelledby=similar-title]")).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { PiArrowLeft, PiMinus, PiPlus, PiShoppingCartSimple, PiTruck } from "react-icons/pi";
@@ -12,6 +12,8 @@ import { OptionAxis, Product as ProductType } from "../types/types";
 import { formatMoney } from "../utils/features";
 import ProductGallery from "../components/productGallery";
 import { RatingsSection, RatingSummary } from "../components/ratingsSection";
+import Tabs, { TabDef } from "../components/admin/Tabs";
+import SimilarProducts from "../components/similarProducts";
 import { commerce, shippingNote } from "../utils/pricing";
 import { policyPath } from "../legal/policies";
 import {
@@ -204,25 +206,68 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
             </p>
           </div>
 
-          {product.description && <p className="product-info__desc">{product.description}</p>}
-          <dl className="product-info__facts">
-            {variant && (
-              <>
-                <dt>SKU</dt>
-                <dd>{variant.sku}</dd>
-              </>
-            )}
-            {product.countryOfOrigin && (
-              <>
-                <dt>Country of origin</dt>
-                <dd>{product.countryOfOrigin}</dd>
-              </>
-            )}
-          </dl>
         </section>
       </div>
 
-      <RatingsSection product={product} />
+      <ProductSections product={product} sku={variant?.sku} />
+      <SimilarProducts product={product} />
+    </div>
+  );
+};
+
+/** Description | Specifications | Reviews, one visible at a time; the tab is in the URL (?tab=) so it can be linked. */
+const ProductSections = ({ product, sku }: { product: ProductType; sku?: string }) => {
+  const [params] = useSearchParams();
+  const count = product.rating?.count ?? 0;
+  const tabs: TabDef[] = [
+    ...(product.description ? [{ key: "description", label: "Description" }] : []),
+    { key: "specs", label: "Specifications" },
+    { key: "reviews", label: count ? `Reviews (${count})` : "Reviews" },
+  ];
+  const asked = params.get("tab");
+  const active = tabs.some((t) => t.key === asked) ? (asked as string) : tabs[0].key;
+  const specs: [string, string | undefined][] = [
+    ["Brand", product.brand],
+    ["SKU", sku],
+    ["Category", product.category],
+    ["Country of origin", product.countryOfOrigin],
+    ...(product.variants?.axes ?? []).map((a): [string, string] => [a.name, a.values.map((v) => v.label).join(", ")]),
+    ...(product.specifications ?? []).map((r): [string, string] => [r.name, r.value]),
+  ];
+
+  const panel = (key: string) => ({
+    role: "tabpanel",
+    id: `panel-${key}`,
+    "aria-labelledby": `tab-${key}`,
+    hidden: active !== key,
+    className: "product-sections__panel",
+  });
+
+  return (
+    <div className="product-sections">
+      <Tabs tabs={tabs} active={active} label="Product details" hrefFor={(key) => `?tab=${key}`} />
+      {product.description && (
+        <div {...panel("description")}>
+          <p className="product-sections__desc">{product.description}</p>
+        </div>
+      )}
+      <div {...panel("specs")}>
+        <table className="specs">
+          <tbody>
+            {specs
+              .filter(([, value]) => value)
+              .map(([name, value], i) => (
+                <tr key={i}>
+                  <th scope="row">{name}</th>
+                  <td>{value}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      <div {...panel("reviews")}>
+        <RatingsSection product={product} />
+      </div>
     </div>
   );
 };
