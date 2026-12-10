@@ -20,12 +20,23 @@ Also: the Reviews tab is labelled "Ratings & reviews (n)" (n counts all ratings)
 show/hide toggle (`components/passwordInput.tsx`). Browser-checked: reviews list, stars → tab, admin specs editor
 (validation, order, save, audit diff), password toggle.
 
-Open:
-- Spec editor errors are not linked to their fields with `aria-describedby`.
-- The Vite dev server on 5174 cannot sign in: it forwards `Origin: localhost:5174`, which CORS does not allow.
-- No moderation: an admin cannot hide a review yet; no report/helpful votes/photos.
-- CSV import/export does not carry specifications (import keeps them).
-- Demo top-up refills cleared specs on demo products at every start (same as galleries).
-- Reviews cache (`mine`) is not cleared on logout, like product details.
+Pending follow-ups (priority order, rough size):
 
-Next: nothing pending on this task.
+| # | Item | Why | Size |
+|---|---|---|---|
+| 1 | Review moderation: admin can hide/unhide a review (audited) | Review text is public as soon as a buyer posts it; abusive text cannot be taken down | 1–2 h |
+| 2 | Clear the reviews cache (`mine`) on logout | The next person on a shared computer could see the previous shopper's review in the form until a reload | 15 min |
+| 3 | Link spec editor errors to their fields (`aria-describedby`) | Screen readers announce the invalid field but not the message | 15 min |
+| 4 | Vite dev server on 5174 cannot sign in | It forwards `Origin: localhost:5174`, which CORS (5173/8081 only) rejects; dev only | 10 min |
+| 5 | Specifications in CSV import/export | Bulk CSV edits skip specs (import keeps the stored ones) | 1 h |
+| 6 | Demo top-up refills cleared specs on demo products at every start | Demo store only, same as galleries | 15 min or leave |
+| 7 | Platform sign-in inputs are unstyled | They were plain before the password toggle too | 15 min |
+| 8 | Browser-check the password toggle on store onboarding and delete-account | Same shared component as the checked pages; needs those sign-ins | 5 min |
+
+Also not done (by choice): review reports, helpful votes and photos.
+
+Repo housekeeping: old `.claude/worktrees/tenancy-gaps` folder; `.git/config` entries for the deleted
+`feat/marketing` and `fix/marketing-browser-check` branches; an empty read-only `.git/config.lock` may reappear
+after a sandboxed agent session (delete it if `git config` reports a lock).
+
+Next: item 1, then 2–4 together.
