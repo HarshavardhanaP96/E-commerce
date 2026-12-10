@@ -20,6 +20,6 @@ class UploadsWebConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations(storage.root().toUri().toString() + "/")
-                .setCacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic());
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
     }
 }

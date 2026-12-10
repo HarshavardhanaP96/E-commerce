@@ -91,16 +91,13 @@ class LocalFileStorageImagesTest {
         String path = storage.storeImage(input);
 
         assertThat(path).endsWith("-1600.jpg");
-        StringBuilder sizes = new StringBuilder("input=" + input.length);
         for (int size : new int[] {1600, 960, 480}) {
             String p = sibling(path, size);
             BufferedImage img = read(p);
             assertThat(Math.max(img.getWidth(), img.getHeight())).isEqualTo(size);
             long bytes = Files.size(file(p));
             assertThat(bytes).isLessThan(input.length);
-            sizes.append(' ').append(size).append('=').append(bytes);
         }
-        System.out.println("MEASURED " + sizes);
     }
 
     @Test

@@ -3,10 +3,18 @@ package com.sixpack.it;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.sixpack.product.application.DemoCatalog;
+import com.sixpack.product.application.ProductService;
+import com.sixpack.product.application.ProductService.DetailsCommand;
+import com.sixpack.product.application.ProductService.ProductCommand;
+import com.sixpack.product.domain.Product;
+import com.sixpack.product.domain.ProductRepository;
+import com.sixpack.storage.TestImages;
+import java.util.List;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +48,7 @@ class DemoCatalogIntegrationTest extends IntegrationTest {
             assertThat(p.getString("category")).isNotBlank();
             mvc.perform(get("/" + photo))
                     .andExpect(status().isOk())
-                    .andExpect(content().contentType("image/png"));
+                    .andExpect(content().contentType("image/jpeg")); // opaque PNGs are re-encoded as JPEG
         }
     }
 
@@ -61,5 +69,71 @@ class DemoCatalogIntegrationTest extends IntegrationTest {
 
         assertThat(auditEntries("PRODUCT_CREATED")).hasSize(created)
                 .extracting(e -> e.getString("actorRole")).containsOnly("SYSTEM");
+    }
+
+    @Autowired
+    ProductRepository productRepository;
+    @Autowired
+    ProductService productService;
+    @Test
+    void everyDemoProductGetsFiveToTenGalleryImagesWithSizes() throws Exception {
+        demo.seedIfEmpty();
+
+        for (Product p : productRepository.findAll()) {
+            assertThat(p.details().images()).hasSizeBetween(5, 10).doesNotHaveDuplicates();
+            for (String path : p.details().images()) {
+                assertThat(path).matches(".*-1600\\.jpg");
+                mvc.perform(get("/" + path.replace("-1600.", "-480.")))
+                        .andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"));
+            }
+        }
+    }
+
+    @Test
+    void uploadsAreServedAsOneYearImmutable() throws Exception {
+        demo.seedIfEmpty();
+        String photo = productRepository.findAll().get(0).photo();
+
+        mvc.perform(get("/" + photo)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"));
+    }
+
+    @Test
+    void topUpAddsImagesToDemoProductsWithFewerThanFiveAndLeavesOthersAlone() throws Exception {
+        demo.seedIfEmpty();
+        Product demoProduct = productRepository.findAll().get(0);
+        productService.update(demoProduct.id(), new ProductCommand(null, null, null, null, null,
+                new DetailsCommand(null, null, null, null, null, null, null, null, null, null, null, null,
+                        List.of(TestImages.png()))));
+        Product shopOwn = productService.create(new ProductCommand("Own", 10.0, 1, "x", TestImages.png(),
+                new DetailsCommand(null, null, null, "Acme", null, null, null, null, null, null, null, null, null)));
+        Product demoNoBrandMatch = productService.create(new ProductCommand("Other", 10.0, 1, "x",
+                TestImages.png(), DetailsCommand.NONE));
+        assertThat(productRepository.findById(demoProduct.id()).orElseThrow().details().images()).hasSize(1);
+
+        int topped = demo.topUpGalleries();
+
+        assertThat(topped).isEqualTo(1);
+        assertThat(productRepository.findById(demoProduct.id()).orElseThrow().details().images())
+                .hasSizeBetween(5, 10);
+        assertThat(productRepository.findById(shopOwn.id()).orElseThrow().details().images()).isEmpty();
+        assertThat(productRepository.findById(demoNoBrandMatch.id()).orElseThrow().details().images()).isEmpty();
+        assertThat(demo.topUpGalleries()).isZero(); // idempotent
+    }
+
+    @Test
+    void topUpIsAuditedAsTheSystem() throws Exception {
+        org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        demo.seedIfEmpty();
+        Product p = productRepository.findAll().get(0);
+        productService.update(p.id(), new ProductCommand(null, null, null, null, null,
+                new DetailsCommand(null, null, null, null, null, null, null, null, null, null, null, null,
+                        List.of(TestImages.png()))));
+        int updatesBefore = auditEntries("PRODUCT_UPDATED").size();
+
+        demo.topUpGalleries();
+
+        assertThat(auditEntries("PRODUCT_UPDATED")).hasSize(updatesBefore + 1);
+        assertThat(auditEntries("PRODUCT_UPDATED").get(0).getString("actorRole")).isEqualTo("SYSTEM");
     }
 }

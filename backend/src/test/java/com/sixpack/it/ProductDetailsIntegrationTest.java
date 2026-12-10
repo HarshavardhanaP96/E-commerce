@@ -208,13 +208,36 @@ class ProductDetailsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void rejectsMoreThanFiveGalleryImagesAndNonImages() throws Exception {
+    void acceptsTenGalleryImagesRejectsElevenAndNonImages() throws Exception {
         String admin = adminToken();
+        var ten = multipart("/api/v1/product/new");
+        ten.file(image("photo"));
+        ten.param("name", "G10").param("price", "10").param("stock", "1").param("category", "x")
+                .header("Authorization", bearer(admin));
+        for (int i = 0; i < 10; i++) {
+            ten.file(image("images"));
+        }
+        MvcResult tenCreated = mvc.perform(ten).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.product.images.length()").value(10)).andReturn();
+        String id = body(tenCreated).get("product").get("_id").asText();
+        var update = multipart(HttpMethod.PUT, "/api/v1/product/" + id);
+        update.header("Authorization", bearer(admin));
+        for (int i = 0; i < 10; i++) {
+            update.file(image("images"));
+        }
+        mvc.perform(update).andExpect(status().isOk()).andExpect(jsonPath("$.product.images.length()").value(10));
+        var elevenOnUpdate = multipart(HttpMethod.PUT, "/api/v1/product/" + id);
+        elevenOnUpdate.header("Authorization", bearer(admin));
+        for (int i = 0; i < 11; i++) {
+            elevenOnUpdate.file(image("images"));
+        }
+        mvc.perform(elevenOnUpdate).andExpect(status().isBadRequest());
+
         var tooMany = multipart("/api/v1/product/new");
         tooMany.file(image("photo"));
         tooMany.param("name", "G").param("price", "10").param("stock", "1").param("category", "x")
                 .header("Authorization", bearer(admin));
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 11; i++) {
             tooMany.file(image("images"));
         }
         mvc.perform(tooMany).andExpect(status().isBadRequest());
