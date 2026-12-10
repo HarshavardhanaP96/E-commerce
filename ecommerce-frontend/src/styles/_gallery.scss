@@ -1,0 +1,141 @@
+// ===================================
+// GALLERY CAROUSEL (product page) and card picture cycling
+// ===================================
+
+// ---- card: pictures that cross-fade in while the pointer is on the card ----
+.product-card__alt {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  isolation: isolate;
+  background: var(--surface-2);
+  animation: fade-in 500ms var(--ease-out) both;
+
+  img:not(.product-card__backdrop) {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.product-card__tag {
+  z-index: 2;
+}
+
+// ---- product page ----
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.gallery {
+  &__stage {
+    position: relative;
+    border-radius: var(--radius-lg);
+    outline: none;
+
+    &:focus-visible {
+      box-shadow: $focus-ring;
+    }
+  }
+
+  // Slides stack in one square; the leaving one fades out over the arriving one (which uses focus-in).
+  &__slide {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+
+    &.is-leaving {
+      z-index: 1;
+      pointer-events: none;
+      animation: fade-out 600ms var(--ease-out) both;
+
+      img {
+        animation: none;
+      }
+    }
+
+    img {
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  &__nav,
+  &__toggle {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--text);
+    font-size: 1.25rem;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    transition: transform 300ms var(--ease-out), background var(--dur) var(--ease);
+
+    &:hover {
+      background: var(--surface);
+      transform: scale(1.06);
+    }
+
+    &:active {
+      transform: scale(0.94);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: $focus-ring;
+    }
+  }
+
+  &__nav {
+    top: 50%;
+    margin-top: -1.375rem;
+
+    &--prev {
+      left: 0.75rem;
+    }
+
+    &--next {
+      right: 0.75rem;
+    }
+  }
+
+  &__toggle {
+    right: 0.75rem;
+    bottom: 0.75rem;
+  }
+
+  &__count {
+    position: absolute;
+    z-index: 3;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    font-family: var(--font-display);
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__thumbs {
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    padding-bottom: 0.25rem;
+
+    li {
+      flex: 0 0 auto;
+      scroll-snap-align: center;
+    }
+  }
+}

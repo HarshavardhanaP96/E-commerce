@@ -1,7 +1,10 @@
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { PiArrowRight, PiPlus } from "react-icons/pi";
 import { CartItem, Product } from "../types/types";
-import { formatMoney, transformImage } from "../utils/features";
+import { formatMoney, imageAt, responsiveImage } from "../utils/features";
+import { useHoverCycle } from "../utils/useHoverCycle";
+import { RatingRow } from "./rating";
 import { cardPricing, hasVariants, swatches } from "../utils/variants";
 
 type ProductsProps = {
@@ -11,6 +14,9 @@ type ProductsProps = {
 };
 
 const MAX_SWATCHES = 5;
+// Roughly the card's width at each grid breakpoint.
+const CARD_SIZES = "(min-width: 1100px) 25vw, (min-width: 640px) 33vw, 50vw";
+const photoProps = (url: string) => ({ ...responsiveImage(url, CARD_SIZES), decoding: "async" as const });
 
 const ProductCard = ({ product, handler, className }: ProductsProps) => {
   const { _id: productId, photo, name, price, stock, taxRate } = product;
@@ -19,12 +25,26 @@ const ProductCard = ({ product, handler, className }: ProductsProps) => {
   const pricing = cardPricing(product);
   const colours = swatches(product);
   const to = `/product/${productId}`;
+  const photos = useMemo(() => [...new Set([photo, ...(product.images ?? [])].filter(Boolean))], [photo, product.images]);
+  const cycle = useHoverCycle(photos.length);
+  const shown = cycle.index > 0 ? photos[cycle.index] : undefined;
+
+  // Fetch the next picture only once the pointer is on the card, so idle cards cost nothing.
+  useEffect(() => {
+    if (cycle.hovering) new Image().src = responsiveImage(photos[(cycle.index + 1) % photos.length]).src;
+  }, [cycle.hovering, cycle.index, photos]);
 
   return (
-    <article className={className ? `product-card ${className}` : "product-card"}>
+    <article className={className ? `product-card ${className}` : "product-card"} {...cycle.handlers}>
       <Link to={to} className="product-card__media" aria-label={`View ${name}`}>
-        <img className="product-card__backdrop" src={transformImage(photo)} alt="" aria-hidden loading="lazy" />
-        <img src={transformImage(photo)} alt={name} loading="lazy" />
+        <img className="product-card__backdrop" src={imageAt(photo, 480)} alt="" aria-hidden loading="lazy" decoding="async" />
+        <img {...photoProps(photo)} alt={name} loading="lazy" />
+        {shown && (
+          <span key={shown} className="product-card__alt" aria-hidden>
+            <img className="product-card__backdrop" src={imageAt(shown, 480)} alt="" />
+            <img {...photoProps(shown)} alt="" />
+          </span>
+        )}
         {soldOut ? (
           <span className="product-card__tag product-card__tag--muted">Sold out</span>
         ) : (
@@ -47,6 +67,7 @@ const ProductCard = ({ product, handler, className }: ProductsProps) => {
               </span>
             )}
           </p>
+          <RatingRow rating={product.rating} />
           {colours.length > 0 && (
             <ul className="swatches swatches--small" aria-label="Available colours">
               {colours.slice(0, MAX_SWATCHES).map((c) => (
