@@ -84,6 +84,21 @@ export type Product = {
   /** The signed-in shopper's own rating (details response only). */
   myRating?: number | null;
   canRate?: boolean;
+  /** Admin-entered specification rows, in order; [] when none. */
+  specifications?: ProductSpec[];
+};
+
+export type ProductSpec = { name: string; value: string };
+
+export type Review = {
+  id: string;
+  stars: number;
+  title: string | null;
+  body: string | null;
+  author: string;
+  verified: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type ProductRating = { average: number; count: number; stars?: number[] };

@@ -492,6 +492,35 @@ through `storeImage`, so compressed with siblings); on startup, demo products (b
 5 gallery images are topped up, so an existing local store is upgraded. Demo ratings: 3–40 ratings per demo
 product from synthetic user ids `demo-rater-<n>` written through the same counter path (not the buyer check).
 
+### Product page sections (branch `feat/product-page-sections`, 2026-12-10)
+
+The product page shows tabs **Description | Specifications | Reviews (n)** under the buy box, then **Similar
+products**. Build order: must (tabs, description, derived specs, ratings in the Reviews tab), easy (similar
+products), hard (admin-edited specifications, written reviews).
+
+**Similar products (no new endpoint).** The page calls the existing `GET /product/all?category=<product.category>&page=1`
+once, when the section scrolls into view, drops the current product and shows at most 8 cards. Call budget:
+details on load (1) + similar on scroll (1).
+
+**Specifications.** `details.specifications`: ordered list `[{name, value}]`, max 30 entries, `name` 1–60 chars,
+`value` 1–300 chars, trimmed, blank entries dropped, duplicate names (case-insensitive) rejected with 400.
+- Sent by the admin product form as the multipart field `specifications` (JSON string of the list); absent field
+  keeps the stored list, `[]` clears it. Returned on every product view as `specifications` (`[]` when none).
+- Audited with the product update diff like other details fields. Demo catalog seeds 4–8 per product.
+- The storefront Specifications tab shows brand, SKU (chosen variant), category, country of origin and the
+  option axes first, then `specifications` in order.
+
+**Written reviews.** A review is the rating plus optional text; same eligibility (verified buyers), same record.
+- `POST /product/{id}/rating` body `{stars, title?, body?}`: `title` ≤ 100 chars, `body` ≤ 2000 chars, trimmed,
+  blank → null; sending only `stars` keeps any stored text. Plain text only (rendered escaped, newlines kept).
+  `product_ratings` gains `title`, `body`. The `PRODUCT_RATED` audit diff keeps `stars` and adds
+  `textChanged: true|false`; the review text itself is not copied into the audit log.
+- `GET /product/{id}/reviews?page=1` (public; optional auth): newest `updatedAt` first, only ratings with a
+  title or body, 10 per page →
+  `{success, reviews: [{id, stars, title, body, author, verified: true, createdAt, updatedAt}], page, totalPages, total, mine}`.
+  `author` is the reviewer's first name plus last initial ("Asha K."), or "Customer" when unknown or erased.
+  `mine` is the signed-in user's own `{stars, title, body}` or null. `Cache-Control: no-store` when signed in.
+
 ## Error handling conventions
 Every error is `{"success": false, "message": "<human readable>"}` with the right status:
 400 validation or a bad id, 401 not authenticated or a bad token, 403 not an admin or not the owner, or a store
