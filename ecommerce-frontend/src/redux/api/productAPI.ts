@@ -11,6 +11,7 @@ import {
   VariantsRequest,
   ProductsResponse,
   RateProductResponse,
+  ReviewsResponse,
   SearchProductsRequest,
   SearchProductsResponse,
 } from "../../types/api-types";
@@ -21,7 +22,7 @@ import { clean } from "./userAPI";
 export const productAPI = createApi({
   reducerPath: "productApi",
   baseQuery: authedBaseQuery("product/"),
-  tagTypes: ["product"],
+  tagTypes: ["product", "reviews"],
   endpoints: (builder) => ({
     latestProducts: builder.query<ProductsResponse, void>({
       query: () => "latest",
@@ -54,10 +55,16 @@ export const productAPI = createApi({
       query: (id) => id,
       providesTags: ["product"],
     }),
-    // No tag invalidation: the response carries the new rating, and the cache is patched in place
-    // (optimistically first, rolled back if the server refuses), so the page costs no extra GET.
-    rateProduct: builder.mutation<RateProductResponse, { productId: string; stars: number }>({
-      query: ({ productId, stars }) => ({ url: `${productId}/rating`, method: "POST", body: { stars } }),
+    productReviews: builder.query<ReviewsResponse, { id: string; page: number }>({
+      query: ({ id, page }) => `${id}/reviews?page=${page}`,
+      providesTags: (_r, _e, { id }) => [{ type: "reviews", id }],
+    }),
+    // The product page is not refetched: the response carries the new rating, and the cache is patched in place
+    // (optimistically first, rolled back if the server refuses). Only this product's reviews list is refetched.
+    // title/body are optional: leaving them out keeps the stored text.
+    rateProduct: builder.mutation<RateProductResponse, { productId: string; stars: number; title?: string; body?: string }>({
+      query: ({ productId, stars, title, body }) => ({ url: `${productId}/rating`, method: "POST", body: { stars, title, body } }),
+      invalidatesTags: (_r, _e, { productId }) => [{ type: "reviews", id: productId }],
       async onQueryStarted({ productId, stars }, { dispatch, queryFulfilled }) {
         const patch = dispatch(
           productAPI.util.updateQueryData("productDetails", productId, (draft) => {
@@ -133,6 +140,7 @@ export const {
   useSearchProductsQuery,
   useProductDetailsQuery,
   useRateProductMutation,
+  useProductReviewsQuery,
   useNewProductMutation,
   useUpdateProductMutation,
   useReplaceVariantsMutation,
