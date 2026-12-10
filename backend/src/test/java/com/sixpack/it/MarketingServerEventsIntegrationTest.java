@@ -130,13 +130,15 @@ class MarketingServerEventsIntegrationTest extends MarketingServerIntegrationTes
 
     @Test
     void theDeliveryLogIsPagedNewestFirstAndBoundToTheStore() throws Exception {
+        // Relative to now: marketing_outbox has a 30-day TTL on createdAt, so a fixed date eventually gets reaped mid-test.
+        Instant oldest = Instant.now().minusSeconds(3600);
         for (int i = 0; i < 25; i++) {
             mongo.getCollection("marketing_outbox").insertOne(new Document("tenantId", acme.tenant().id())
                     .append("provider", "META").append("eventId", "o" + i).append("eventName", "purchase")
                     .append("orderId", "o" + i).append("orderNumber", "ORD-" + i).append("status", "PENDING")
                     .append("attempts", 1).append("error", "TIMEOUT")
                     .append("nextAttemptAt", Date.from(Instant.now().plusSeconds(60)))
-                    .append("createdAt", Date.from(Instant.parse("2026-10-31T10:00:00Z").plusSeconds(i)))
+                    .append("createdAt", Date.from(oldest.plusSeconds(i)))
                     .append("updatedAt", Date.from(Instant.now())));
         }
         JsonNode first = body(deliveries(acme.tenant(), acme.admin(), "meta", null).andExpect(status().isOk())
