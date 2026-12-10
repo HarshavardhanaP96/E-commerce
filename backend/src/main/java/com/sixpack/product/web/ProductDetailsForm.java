@@ -1,6 +1,11 @@
 package com.sixpack.product.web;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sixpack.product.application.ProductService.DetailsCommand;
+import com.sixpack.product.domain.ProductSpec;
+import com.sixpack.shared.ApiException;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Pattern;
@@ -24,12 +29,27 @@ record ProductDetailsForm(
         @Size(max = 64) String categoryId,
         @Size(max = 56) String countryOfOrigin,
         @PositiveOrZero @jakarta.validation.constraints.Max(1_000_000) Integer lowStockThreshold,
-        @Size(max = 10) List<MultipartFile> images) {
+        @Size(max = 10) List<MultipartFile> images,
+        String specifications) {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     DetailsCommand toCommand() {
         List<byte[]> files = images == null ? null : images.stream().map(Uploads::bytes)
                 .filter(Objects::nonNull).toList();
         return new DetailsCommand(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, categoryId,
-                countryOfOrigin, lowStockThreshold, files);
+                countryOfOrigin, lowStockThreshold, files, specs());
+    }
+
+    /** Null when the field is absent (keep the stored list); otherwise the parsed JSON list, possibly empty. */
+    private List<ProductSpec> specs() {
+        if (specifications == null) {
+            return null;
+        }
+        try {
+            return JSON.readValue(specifications, new TypeReference<List<ProductSpec>>() { });
+        } catch (JsonProcessingException e) {
+            throw ApiException.badRequest("specifications: must be a list of {name, value}");
+        }
     }
 }

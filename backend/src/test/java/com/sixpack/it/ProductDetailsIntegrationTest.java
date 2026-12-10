@@ -207,6 +207,67 @@ class ProductDetailsIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.product.images.length()").value(1));
     }
 
+    private String specId(String admin, String... extra) throws Exception {
+        return body(create(admin, "Spec Tee", extra).andReturn()).get("product").get("_id").asText();
+    }
+
+    @Test
+    void specificationsAreStoredTrimmedKeptWhenAbsentAndClearedByEmptyList() throws Exception {
+        String admin = adminToken();
+        String id = specId(admin, "specifications",
+                "[{\"name\":\" Material \",\"value\":\" Cotton \"},{\"name\":\" \",\"value\":\"\"},"
+                        + "{\"name\":\"Fit\",\"value\":\"Relaxed\"}]");
+        mvc.perform(get("/api/v1/product/" + id))
+                .andExpect(jsonPath("$.product.specifications.length()").value(2))
+                .andExpect(jsonPath("$.product.specifications[0].name").value("Material"))
+                .andExpect(jsonPath("$.product.specifications[0].value").value("Cotton"))
+                .andExpect(jsonPath("$.product.specifications[1].name").value("Fit"));
+
+        mvc.perform(multipart(HttpMethod.PUT, "/api/v1/product/" + id).param("brand", "Acme")
+                        .header("Authorization", bearer(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.product.specifications.length()").value(2));
+
+        mvc.perform(multipart(HttpMethod.PUT, "/api/v1/product/" + id).param("specifications", "[]")
+                        .header("Authorization", bearer(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.product.specifications.length()").value(0));
+    }
+
+    @Test
+    void everyProductViewReturnsAnEmptySpecificationsList() throws Exception {
+        String id = specId(adminToken());
+
+        mvc.perform(get("/api/v1/product/" + id)).andExpect(jsonPath("$.product.specifications.length()").value(0));
+        mvc.perform(get("/api/v1/product/latest"))
+                .andExpect(jsonPath("$.products[0].specifications.length()").value(0));
+    }
+
+    @Test
+    void invalidSpecificationsAreBadRequestWithAPlainMessage() throws Exception {
+        String admin = adminToken();
+        create(admin, "A", "specifications",
+                "[{\"name\":\"Fit\",\"value\":\"a\"},{\"name\":\"fit\",\"value\":\"b\"}]")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("specifications")));
+        create(admin, "A", "specifications", "[{\"name\":\"Fit\",\"value\":\"\"}]")
+                .andExpect(status().isBadRequest());
+        create(admin, "A", "specifications", "not json").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("specifications")));
+    }
+
+    @Test
+    void specificationChangesAreInTheProductUpdateAudit() throws Exception {
+        String admin = adminToken();
+        String id = specId(admin, "specifications", "[{\"name\":\"Fit\",\"value\":\"Relaxed\"}]");
+
+        mvc.perform(multipart(HttpMethod.PUT, "/api/v1/product/" + id)
+                        .param("specifications", "[{\"name\":\"Fit\",\"value\":\"Slim\"}]")
+                        .header("Authorization", bearer(admin))).andExpect(status().isOk());
+
+        Document change = changeOf(auditEntries("PRODUCT_UPDATED").get(0), "specifications");
+        assertThat(change.getList("before", String.class)).containsExactly("Fit: Relaxed");
+        assertThat(change.getList("after", String.class)).containsExactly("Fit: Slim");
+    }
+
     @Test
     void acceptsTenGalleryImagesRejectsElevenAndNonImages() throws Exception {
         String admin = adminToken();

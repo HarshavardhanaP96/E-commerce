@@ -5,6 +5,7 @@ import com.sixpack.product.application.ProductService.DetailsCommand;
 import com.sixpack.product.application.ProductService.ProductCommand;
 import com.sixpack.product.domain.Category;
 import com.sixpack.product.domain.Product;
+import com.sixpack.product.domain.ProductSpec;
 import com.sixpack.product.domain.ProductRepository;
 import com.sixpack.shared.tenant.DefaultTenant;
 import com.sixpack.shared.tenant.TenantContext;
@@ -43,7 +44,12 @@ public class DemoCatalog implements ApplicationRunner {
     static final int MIN_GALLERY = 5;
     static final int MAX_GALLERY = 10;
 
-    private record Item(String name, double price, int stock, String description) {
+    private record Item(String name, double price, int stock, String description, String... specs) {
+        /** {@code specs} holds name, value, name, value ... */
+        List<ProductSpec> specList() {
+            return IntStream.range(0, specs.length / 2).mapToObj(i -> new ProductSpec(specs[2 * i], specs[2 * i + 1]))
+                    .toList();
+        }
     }
 
     private record Section(String category, float hue, List<Item> items) {
@@ -51,20 +57,32 @@ public class DemoCatalog implements ApplicationRunner {
 
     private static final List<Section> CATALOG = List.of(
             new Section("Apparel", 0.58f, List.of(
-                    new Item("Everyday Cotton Tee", 499, 120, "Soft 180 GSM cotton tee with a relaxed fit."),
-                    new Item("Classic Denim Jacket", 2499, 40, "Mid-wash denim jacket with button front."),
-                    new Item("Linen Summer Shirt", 1299, 60, "Breathable linen shirt for warm days."),
-                    new Item("Fleece Hoodie", 1799, 75, "Brushed fleece hoodie with a kangaroo pocket."))),
+                    new Item("Everyday Cotton Tee", 499, 120, "Soft 180 GSM cotton tee with a relaxed fit.",
+                            "Material", "100% combed cotton", "Fit", "Relaxed", "Neckline", "Crew", "Weight", "180 GSM", "Care", "Machine wash cold, tumble dry low"),
+                    new Item("Classic Denim Jacket", 2499, 40, "Mid-wash denim jacket with button front.",
+                            "Material", "98% cotton, 2% elastane denim", "Fit", "Regular", "Closure", "Button front", "Pockets", "4", "Care", "Wash inside out, cold"),
+                    new Item("Linen Summer Shirt", 1299, 60, "Breathable linen shirt for warm days.",
+                            "Material", "100% linen", "Fit", "Slim", "Sleeve", "Full, roll-up tab", "Collar", "Spread", "Care", "Machine wash, line dry"),
+                    new Item("Fleece Hoodie", 1799, 75, "Brushed fleece hoodie with a kangaroo pocket.",
+                            "Material", "80% cotton, 20% polyester fleece", "Fit", "Regular", "Hood", "Drawstring, lined", "Weight", "320 GSM", "Care", "Machine wash cold, do not bleach"))),
             new Section("Footwear", 0.05f, List.of(
-                    new Item("Trail Running Shoes", 3499, 50, "Grippy outsole and cushioned midsole."),
-                    new Item("Canvas Sneakers", 1499, 90, "Low-top canvas sneakers for every day."),
-                    new Item("Leather Sandals", 1199, 70, "Hand-stitched leather sandals."),
-                    new Item("Slip-on Loafers", 2199, 35, "Suede loafers with a padded insole."))),
+                    new Item("Trail Running Shoes", 3499, 50, "Grippy outsole and cushioned midsole.",
+                            "Upper", "Breathable mesh", "Sole", "Rubber, 4 mm lugs", "Drop", "8 mm", "Weight", "290 g per shoe", "Use", "Trail and road"),
+                    new Item("Canvas Sneakers", 1499, 90, "Low-top canvas sneakers for every day.",
+                            "Upper", "Cotton canvas", "Sole", "Vulcanised rubber", "Closure", "Lace-up", "Fit", "True to size", "Care", "Spot clean"),
+                    new Item("Leather Sandals", 1199, 70, "Hand-stitched leather sandals.",
+                            "Upper", "Full-grain leather", "Sole", "Rubber", "Closure", "Adjustable buckle", "Footbed", "Cushioned leather", "Care", "Wipe with a dry cloth"),
+                    new Item("Slip-on Loafers", 2199, 35, "Suede loafers with a padded insole.",
+                            "Upper", "Suede leather", "Lining", "Soft textile", "Insole", "Padded", "Sole", "Rubber", "Care", "Brush, avoid water"))),
             new Section("Accessories", 0.33f, List.of(
-                    new Item("Everyday Backpack", 1999, 55, "20 L water-resistant backpack with laptop sleeve."),
-                    new Item("Steel Water Bottle", 699, 150, "Insulated 750 ml bottle, keeps cold 24 h."),
-                    new Item("Analog Wrist Watch", 2999, 25, "Minimal dial with a genuine leather strap."),
-                    new Item("Wool Beanie", 599, 80, "Rib-knit merino wool beanie."))));
+                    new Item("Everyday Backpack", 1999, 55, "20 L water-resistant backpack with laptop sleeve.",
+                            "Material", "Water-resistant recycled polyester", "Capacity", "20 L", "Laptop sleeve", "Up to 15 inch", "Weight", "650 g", "Care", "Wipe clean"),
+                    new Item("Steel Water Bottle", 699, 150, "Insulated 750 ml bottle, keeps cold 24 h.",
+                            "Material", "18/8 stainless steel", "Capacity", "750 ml", "Insulation", "Double wall vacuum", "Cold for", "24 hours", "Care", "Hand wash"),
+                    new Item("Analog Wrist Watch", 2999, 25, "Minimal dial with a genuine leather strap.",
+                            "Case", "Stainless steel, 40 mm", "Strap", "Genuine leather, 20 mm", "Movement", "Quartz", "Water resistance", "3 ATM", "Glass", "Mineral"),
+                    new Item("Wool Beanie", 599, 80, "Rib-knit merino wool beanie.",
+                            "Material", "100% merino wool", "Fit", "One size, stretch", "Knit", "Rib", "Weight", "70 g", "Care", "Hand wash cold, dry flat"))));
 
     private final ProductProperties props;
     private final ProductRepository products;
@@ -86,6 +104,7 @@ public class DemoCatalog implements ApplicationRunner {
         if (props.demoCatalog()) {
             seedIfEmpty();
             topUpGalleries();
+            topUpSpecifications();
         }
     }
 
@@ -108,6 +127,28 @@ public class DemoCatalog implements ApplicationRunner {
             }
             if (updated > 0) {
                 log.info("Demo catalog: added gallery images to {} products", updated);
+            }
+            return updated;
+        });
+    }
+
+    /** Gives demo products with no specifications their catalogue specs, like {@link #topUpGalleries()}. Idempotent. */
+    public int topUpSpecifications() {
+        return TenantContext.callAs(defaultTenant.get(), () -> {
+            int updated = 0;
+            for (Product p : products.findAll()) {
+                List<ProductSpec> specs = CATALOG.stream().flatMap(s -> s.items().stream())
+                        .filter(i -> i.name().equals(p.name())).findFirst().map(Item::specList).orElse(List.of());
+                if (!BRAND.equals(p.details().brand()) || !p.details().specifications().isEmpty() || specs.isEmpty()) {
+                    continue;
+                }
+                productService.update(p.id(), new ProductCommand(null, null, null, null, null,
+                        new DetailsCommand(null, null, null, null, null, null, null, null, null, null, null, null,
+                                null, specs)));
+                updated++;
+            }
+            if (updated > 0) {
+                log.info("Demo catalog: added specifications to {} products", updated);
             }
             return updated;
         });
@@ -140,7 +181,7 @@ public class DemoCatalog implements ApplicationRunner {
                     Item item = section.items().get(i);
                     DetailsCommand details = new DetailsCommand(null, null, item.description(), BRAND, null,
                             null, null, null, List.of("demo"), category.id(), null, null,
-                            gallery(section.hue(), randomGallerySize()));
+                            gallery(section.hue(), randomGallerySize()), item.specList());
                     productService.create(new ProductCommand(item.name(), item.price(), item.stock(),
                             section.category(), image(section.hue(), i + 1), details));
                     created++;

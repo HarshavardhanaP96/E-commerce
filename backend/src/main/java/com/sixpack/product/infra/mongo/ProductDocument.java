@@ -46,6 +46,7 @@ class ProductDocument extends TenantDocument {
     String countryOfOrigin;
     Integer lowStockThreshold;
     SizeChartDoc sizeChart;
+    List<SpecDoc> specifications;
     /** Rating counters; absent on products nobody rated. Written only by the atomic rating operations. */
     Integer ratingCount;
     Long ratingSum;
@@ -89,6 +90,11 @@ class ProductDocument extends TenantDocument {
     }
 
     static class ChoiceDoc {
+        String name;
+        String value;
+    }
+
+    static class SpecDoc {
         String name;
         String value;
     }

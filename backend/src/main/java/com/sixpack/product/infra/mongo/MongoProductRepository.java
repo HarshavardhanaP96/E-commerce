@@ -190,6 +190,12 @@ class MongoProductRepository implements ProductRepository {
         doc.countryOfOrigin = d.countryOfOrigin();
         doc.lowStockThreshold = d.lowStockThreshold();
         doc.sizeChart = toDoc(d.sizeChart());
+        doc.specifications = d.specifications().stream().map(s -> {
+            var spec = new ProductDocument.SpecDoc();
+            spec.name = s.name();
+            spec.value = s.value();
+            return spec;
+        }).toList();
         return toDomain(mongo.save(doc));
     }
 
@@ -315,7 +321,9 @@ class MongoProductRepository implements ProductRepository {
                 ProductStatus.fromStored(d.status), d.tags, d.images, d.categoryId, d.countryOfOrigin,
                 toDomain(d.variants), d.lowStockThreshold, toDomain(d.sizeChart),
                 new com.sixpack.product.ProductRating(d.ratingCount == null ? 0 : d.ratingCount,
-                        d.ratingSum == null ? 0 : d.ratingSum, d.ratingStars));
+                        d.ratingSum == null ? 0 : d.ratingSum, d.ratingStars),
+                d.specifications == null ? null : d.specifications.stream()
+                        .map(s -> new com.sixpack.product.domain.ProductSpec(s.name, s.value)).toList());
         return new Product(d.id, d.name, d.photo, d.price == null ? 0 : d.price, d.stock == null ? 0 : d.stock,
                 d.category, d.createdAt, details);
     }

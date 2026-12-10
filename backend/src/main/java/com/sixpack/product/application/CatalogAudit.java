@@ -19,7 +19,7 @@ import java.util.function.Function;
 final class CatalogAudit {
 
     static final FieldPolicy PRODUCT = Changes.policy(List.of("name", "price", "stock", "category", "photo", "slug",
-            "sku", "brand", "mrp", "taxRate", "hsn", "status", "tags", "categoryId", "variantPrices", "variantStocks"), List.of());
+            "sku", "brand", "mrp", "taxRate", "hsn", "status", "tags", "categoryId", "specifications", "variantPrices", "variantStocks"), List.of());
 
     static final FieldPolicy CATEGORY = Changes.policy(List.of("name", "slug", "parentId", "image"), List.of());
 
@@ -43,6 +43,7 @@ final class CatalogAudit {
         m.put("status", d.status() == null ? null : d.status().name());
         m.put("tags", d.tags());
         m.put("categoryId", d.categoryId());
+        m.put("specifications", d.specifications().stream().map(s -> s.name() + ": " + s.value()).toList());
         ProductVariants variants = d.variants();
         m.put("variantPrices", variants.isEmpty() ? null : bySku(variants, Variant::price));
         m.put("variantStocks", variants.isEmpty() ? null : bySku(variants, Variant::stock));
