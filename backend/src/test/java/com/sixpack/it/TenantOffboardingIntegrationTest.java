@@ -124,7 +124,10 @@ class TenantOffboardingIntegrationTest extends TenantIntegrationTest {
         assertThat(files).doesNotContainKeys("password_reset_tokens.json", "payment_intents.json");
         String photo = products.get(0).get("photo").asText();
         assertThat(files).containsKey(photo);
-        assertThat(files.get(photo)).isEqualTo(TestImages.png());
+        // uploads are re-encoded at 1600/960/480 px, so the export carries every size, not the original bytes
+        assertThat(photo).endsWith("-1600.png");
+        assertThat(files).containsKeys(photo.replace("-1600.", "-960."), photo.replace("-1600.", "-480."));
+        assertThat(java.util.Arrays.copyOf(files.get(photo), 8)).isEqualTo(java.util.Arrays.copyOf(TestImages.png(), 8));
 
         mvc.perform(get("/api/v1/admin/audit").with(host(hostOf(acme))).param("action", "tenant_exported")
                         .header("Authorization", bearer(adminTokenFor(acme))))
