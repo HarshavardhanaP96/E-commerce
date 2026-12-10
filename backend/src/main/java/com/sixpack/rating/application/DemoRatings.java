@@ -29,6 +29,19 @@ public class DemoRatings implements ApplicationRunner {
     /** Cumulative chance of 1..5 stars: 3%, 5%, 12%, 35%, 45%. */
     private static final int[] CUMULATIVE = {3, 8, 20, 55, 100};
 
+    /** Short demo reviews per star count: {title, body}. */
+    private static final String[][][] TEXTS = {
+            {{"Broke quickly", "Stopped working after two weeks.\nNot what I expected."},
+                    {"Disappointed", "The quality is well below the photos."}},
+            {{"Not great", "It does the job but feels cheap."}, {"Meh", "Arrived late and the finish was scuffed."}},
+            {{"Okay for the price", "Decent, nothing special. Fine for occasional use."},
+                    {"Average", "Works as described, packaging could be better."}},
+            {{"Good buy", "Solid build and quick delivery. Would buy again."},
+                    {"Happy with it", "Looks good and works well.\nA small scratch on arrival, otherwise great."}},
+            {{"Love it", "Exactly what I wanted, great quality for the money."},
+                    {"Excellent", "Better than expected. Highly recommended!"},
+                    {"Five stars", "Fast shipping and it feels premium."}}};
+
     private final boolean enabled;
     private final CatalogReads catalog;
     private final RatingRepository ratings;
@@ -78,7 +91,10 @@ public class DemoRatings implements ApplicationRunner {
         Random random = new Random(productId.hashCode()); // the same product always gets the same demo ratings
         int raters = 3 + random.nextInt(38);
         for (int n = 1; n <= raters; n++) {
-            service.record(productId, "demo-rater-" + n, stars(random.nextInt(100)));
+            int stars = stars(random.nextInt(100));
+            String[] text = random.nextInt(100) < 35 ? TEXTS[stars - 1][random.nextInt(TEXTS[stars - 1].length)] : null;
+            service.record(productId, "demo-rater-" + n, stars, text == null ? null : text[0],
+                    text == null ? null : text[1]);
         }
         service.recount(productId);
     }

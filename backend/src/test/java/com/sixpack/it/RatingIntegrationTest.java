@@ -44,6 +44,19 @@ class RatingIntegrationTest extends IntegrationTest {
         return mvc.perform(req);
     }
 
+    private ResultActions review(String token, String productId, Map<String, Object> body) throws Exception {
+        return mvc.perform(post("/api/v1/product/" + productId + "/rating").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body)).header("Authorization", bearer(token)));
+    }
+
+    private JsonNode reviews(String productId, String token, String query) throws Exception {
+        MockHttpServletRequestBuilder req = get("/api/v1/product/" + productId + "/reviews" + query);
+        if (token != null) {
+            req.header("Authorization", bearer(token));
+        }
+        return body(mvc.perform(req).andExpect(status().isOk()).andReturn());
+    }
+
     private String buyer(String email, String productId) throws Exception {
         String token = register(email);
         placeOrder(token, productId);
@@ -243,7 +256,8 @@ class RatingIntegrationTest extends IntegrationTest {
         assertThat(latest.getString("entityType")).isEqualTo("product");
         assertThat(latest.getString("entityId")).isEqualTo(id);
         assertThat(latest.getList("changes", Document.class)).extracting(c -> c.getString("field"))
-                .containsExactly("stars");
+                .containsExactly("stars", "textChanged");
+        assertThat(changeOf(latest, "textChanged").get("after")).isEqualTo(false);
         assertThat(changeOf(latest, "stars").get("before")).isEqualTo(4);
         assertThat(changeOf(latest, "stars").get("after")).isEqualTo(2);
         assertThat(latest.toJson()).doesNotContain(a).doesNotContain("a@x.dev");
@@ -322,7 +336,116 @@ class RatingIntegrationTest extends IntegrationTest {
             total += ((Number) p.get("ratingSum")).doubleValue() / n;
         }
         assertThat(total / seeded).isGreaterThan(3.8);
+        long withText = mongo.getCollection("product_ratings")
+                .countDocuments(new Document("body", new Document("$ne", null)));
+        assertThat(withText).isBetween(1L, docs - 1);
         assertThat(demoRatings.seedIfMissing()).isZero();
         assertThat(mongo.getCollection("product_ratings").countDocuments()).isEqualTo(docs);
+    }
+
+    @Test
+    void reviewTextIsTrimmedBlankBecomesNullAndOnlyStarsKeepsStoredText() throws Exception {
+        String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
+        String a = buyer("a@x.dev", id);
+        review(a, id, Map.of("stars", 4, "title", "  Great  ", "body", " Works well\nreally ")).andExpect(status().isOk());
+        Document d = mongo.getCollection("product_ratings").find().first();
+        assertThat(d.getString("title")).isEqualTo("Great");
+        assertThat(d.getString("body")).isEqualTo("Works well\nreally");
+
+        rate(a, id, 5).andExpect(status().isOk());
+        d = mongo.getCollection("product_ratings").find().first();
+        assertThat(d.getString("title")).isEqualTo("Great");
+        assertThat(d.getInteger("stars")).isEqualTo(5);
+
+        review(a, id, Map.of("stars", 5, "title", "   ", "body", "")).andExpect(status().isOk());
+        d = mongo.getCollection("product_ratings").find().first();
+        assertThat(d.get("title")).isNull();
+        assertThat(d.get("body")).isNull();
+    }
+
+    @Test
+    void tooLongTitleOrBodyIsRejected() throws Exception {
+        String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
+        String a = buyer("a@x.dev", id);
+        review(a, id, Map.of("stars", 4, "title", "x".repeat(101))).andExpect(status().isBadRequest());
+        review(a, id, Map.of("stars", 4, "body", "x".repeat(2001))).andExpect(status().isBadRequest());
+        review(a, id, Map.of("stars", 4, "title", "x".repeat(100), "body", "x".repeat(2000)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void nonBuyerStillCannotReview() throws Exception {
+        String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
+        review(register("s@x.dev"), id, Map.of("stars", 4, "body", "hi")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void auditKeepsStarsAddsTextChangedAndNeverCopiesTheText() throws Exception {
+        String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
+        String a = buyer("a@x.dev", id);
+        review(a, id, Map.of("stars", 4, "body", "secret-words")).andExpect(status().isOk());
+        review(a, id, Map.of("stars", 4, "body", "secret-words")).andExpect(status().isOk()); // nothing changed
+        review(a, id, Map.of("stars", 4, "body", "other-words")).andExpect(status().isOk()); // text only
+
+        List<Document> entries = auditEntries("PRODUCT_RATED");
+        assertThat(entries).hasSize(2);
+        assertThat(changeOf(entries.get(0), "textChanged").get("after")).isEqualTo(true);
+        assertThat(changeOf(entries.get(1), "textChanged").get("after")).isEqualTo(true);
+        assertThat(entries.get(0).toJson()).doesNotContain("secret-words").doesNotContain("other-words");
+        assertThat(entries.get(1).toJson()).doesNotContain("secret-words");
+    }
+
+    @Test
+    void reviewsListNewestFirstOnlyWithTextMaskedAuthorsAndPaging() throws Exception {
+        String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
+        String plain = buyer("plain@x.dev", id);
+        rate(plain, id, 3).andExpect(status().isOk()); // stars only: not a review
+        for (int i = 1; i <= 12; i++) {
+            String t = buyer("u" + i + "@x.dev", id);
+            review(t, id, Map.of("stars", 4, "title", "T" + i, "body", "B" + i)).andExpect(status().isOk());
+            Thread.sleep(5);
+        }
+        JsonNode p1 = reviews(id, null, "?page=1");
+        assertThat(p1.get("total").asInt()).isEqualTo(12);
+        assertThat(p1.get("totalPages").asInt()).isEqualTo(2);
+        assertThat(p1.get("page").asInt()).isEqualTo(1);
+        assertThat(p1.get("reviews").size()).isEqualTo(10);
+        assertThat(p1.get("reviews").get(0).get("title").asText()).isEqualTo("T12");
+        assertThat(p1.get("reviews").get(0).get("author").asText()).isEqualTo("Test U.");
+        assertThat(p1.get("reviews").get(0).get("verified").asBoolean()).isTrue();
+        assertThat(p1.get("reviews").get(0).has("userId")).isFalse();
+        assertThat(p1.get("mine").isNull()).isTrue();
+        JsonNode p2 = reviews(id, null, "?page=2");
+        assertThat(p2.get("reviews").size()).isEqualTo(2);
+        assertThat(p2.get("reviews").get(1).get("title").asText()).isEqualTo("T1");
+    }
+
+    @Test
+    void authorIsCustomerWhenTheAccountIsGoneAndMineAndNoStoreWhenSignedIn() throws Exception {
+        String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
+        String a = buyer("a@x.dev", id);
+        String b = buyer("b@x.dev", id);
+        review(a, id, Map.of("stars", 5, "title", "Mine", "body", "Body")).andExpect(status().isOk());
+        review(b, id, Map.of("stars", 2, "title", "Other")).andExpect(status().isOk());
+        mongo.getCollection("users").deleteOne(new Document("_id", new ObjectId(userId(b))));
+
+        var res = mvc.perform(get("/api/v1/product/" + id + "/reviews").header("Authorization", bearer(a)))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(res.getResponse().getHeader("Cache-Control")).contains("no-store");
+        JsonNode j = body(res);
+        assertThat(j.get("mine").get("stars").asInt()).isEqualTo(5);
+        assertThat(j.get("mine").get("title").asText()).isEqualTo("Mine");
+        assertThat(j.get("mine").get("body").asText()).isEqualTo("Body");
+        assertThat(j.get("reviews").get(0).get("author").asText()).isEqualTo("Customer");
+        assertThat(j.get("reviews").get(1).get("author").asText()).isEqualTo("Test U.");
+    }
+
+    @Test
+    void reviewsAreScopedToTheTenant() throws Exception {
+        String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
+        mongo.getCollection("product_ratings").insertOne(new Document("tenantId", "other-tenant")
+                .append("productId", id).append("userId", "x").append("stars", 5).append("title", "Foreign")
+                .append("createdAt", new java.util.Date()).append("updatedAt", new java.util.Date()));
+        assertThat(reviews(id, null, "").get("total").asInt()).isZero();
     }
 }
