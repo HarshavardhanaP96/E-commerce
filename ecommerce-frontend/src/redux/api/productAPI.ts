@@ -10,9 +10,11 @@ import {
   ProductSavedResponse,
   VariantsRequest,
   ProductsResponse,
+  RateProductResponse,
   SearchProductsRequest,
   SearchProductsResponse,
 } from "../../types/api-types";
+import { applyRating } from "../../utils/ratings";
 import { authedBaseQuery } from "./baseQuery";
 import { clean } from "./userAPI";
 
@@ -51,6 +53,31 @@ export const productAPI = createApi({
     productDetails: builder.query<ProductResponse, string>({
       query: (id) => id,
       providesTags: ["product"],
+    }),
+    // No tag invalidation: the response carries the new rating, and the cache is patched in place
+    // (optimistically first, rolled back if the server refuses), so the page costs no extra GET.
+    rateProduct: builder.mutation<RateProductResponse, { productId: string; stars: number }>({
+      query: ({ productId, stars }) => ({ url: `${productId}/rating`, method: "POST", body: { stars } }),
+      async onQueryStarted({ productId, stars }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          productAPI.util.updateQueryData("productDetails", productId, (draft) => {
+            const p = draft.product;
+            if (p.rating) p.rating = applyRating(p.rating, p.myRating, stars);
+            p.myRating = stars;
+          }),
+        );
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            productAPI.util.updateQueryData("productDetails", productId, (draft) => {
+              draft.product.rating = data.rating;
+              draft.product.myRating = data.myRating;
+            }),
+          );
+        } catch {
+          patch.undo();
+        }
+      },
     }),
     newProduct: builder.mutation<MessageResponse, FormData>({
       query: (body) => ({ url: "new", method: "POST", body }),
@@ -105,6 +132,7 @@ export const {
   useOptionFacetsQuery,
   useSearchProductsQuery,
   useProductDetailsQuery,
+  useRateProductMutation,
   useNewProductMutation,
   useUpdateProductMutation,
   useReplaceVariantsMutation,

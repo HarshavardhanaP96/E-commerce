@@ -79,7 +79,14 @@ export type Product = {
   /** Effective "running low" level (own threshold or the store default). */
   lowStockAt?: number;
   sizeChart?: SizeChart | null;
+  /** Absent on responses from before ratings existed; `stars` (count per star, 1 to 5) is on the details response only. */
+  rating?: ProductRating;
+  /** The signed-in shopper's own rating (details response only). */
+  myRating?: number | null;
+  canRate?: boolean;
 };
+
+export type ProductRating = { average: number; count: number; stars?: number[] };
 
 export type SizeChart = { columns: string[]; rows: string[][]; note?: string | null };
 

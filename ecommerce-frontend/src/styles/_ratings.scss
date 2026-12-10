@@ -1,0 +1,257 @@
+// ===================================
+// RATINGS: stars, card row, product-page summary, histogram, star input
+// ===================================
+
+.stars {
+  display: inline-flex;
+  gap: 0.0625rem;
+  color: var(--accent);
+  line-height: 1;
+
+  &__star {
+    display: inline-flex;
+
+    &--empty {
+      color: var(--border-strong);
+    }
+  }
+}
+
+// One fixed-height line so cards in a row stay level whether or not a product has ratings.
+.rating-row {
+  display: flex;
+  align-items: center;
+  min-height: 1.25rem;
+  margin-top: 0.125rem;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+
+  &__inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+  }
+
+  &__avg {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__count {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---- product page ----
+.rating-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.75rem; // reserved, so the price block does not jump when ratings load
+  margin: 0.25rem 0 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-2);
+  cursor: pointer;
+
+  .stars {
+    font-size: 1.125rem;
+  }
+
+  strong {
+    font-family: var(--font-display);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:hover &__link {
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-radius: var(--radius-sm);
+    box-shadow: $focus-ring;
+  }
+
+  &--none {
+    color: var(--text-muted);
+  }
+}
+
+.ratings {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+  padding-top: clamp(1.5rem, 4vw, 2.5rem);
+  border-top: 1px solid var(--border);
+  scroll-margin-top: calc(var(--header-h) + 1rem);
+
+  h2 {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+    letter-spacing: var(--tracking-heading);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+
+  &__score {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+
+    strong {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stars {
+      font-size: 1.25rem;
+    }
+
+    small {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--text-muted);
+      font-size: var(--fs-body-sm);
+    }
+  }
+
+  &__none {
+    margin: 0;
+    color: var(--text-muted);
+  }
+
+  &__rate {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    h3 {
+      margin: 0;
+      font-size: var(--fs-label);
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--fs-body-sm);
+    }
+
+    a {
+      color: var(--accent-text);
+    }
+  }
+}
+
+.histogram {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) 2.5rem;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: var(--fs-body-sm);
+    color: var(--text-2);
+  }
+
+  &__label,
+  &__n {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__n {
+    text-align: right;
+    color: var(--text-muted);
+  }
+
+  &__bar {
+    height: 0.625rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+
+    i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 900ms var(--ease-out);
+    }
+  }
+}
+
+.star-input {
+  display: inline-flex;
+  gap: 0.25rem;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--border-strong);
+    font-size: 1.75rem;
+    cursor: pointer;
+    transition: color var(--dur) var(--ease), transform 300ms var(--ease-out);
+
+    &.is-on {
+      color: var(--accent);
+    }
+
+    &:hover:not(:disabled) {
+      transform: scale(1.12);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: $focus-ring;
+    }
+
+    &:disabled {
+      cursor: progress;
+      opacity: 0.6;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .ratings__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

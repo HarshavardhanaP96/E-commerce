@@ -1,5 +1,5 @@
 import type { CheckoutAttribution } from "../utils/attribution";
-import { Bar, Category, Coupon, Invoice, Line, OptionFacet, Order, OrderPayment, Pie, Product, SavedAddress, ShippingInfo, SizeChart, StockAlert, Stats, User, VariantSales } from "./types";
+import { Bar, Category, Coupon, Invoice, Line, OptionFacet, Order, OrderPayment, Pie, Product, ProductRating, SavedAddress, ShippingInfo, SizeChart, StockAlert, Stats, User, VariantSales } from "./types";
 
 export type MessageResponse = { success: boolean; message: string };
 
@@ -9,6 +9,7 @@ export type AuthResponse = { success: boolean; message: string; token: string; u
 
 export type ProductsResponse = { success: boolean; products: Product[] };
 export type ProductResponse = { success: boolean; product: Product };
+export type RateProductResponse = { success: boolean; rating: ProductRating; myRating: number };
 export type ProductSavedResponse = ProductResponse & { message: string };
 export type VariantsRequest = {
   axes: { name: string; type: "text" | "colour"; values: { label: string; hex?: string; images?: string[] }[] }[];
