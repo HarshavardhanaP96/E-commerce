@@ -4,15 +4,21 @@
 
 Contract: `docs/foundations/contracts.md` → "Product page sections". Order: must → easy → hard.
 
-Done:
+Done (all merged into `feat/product-page-sections`, not yet into `dev`):
 - Must: tabs Description | Specifications | Reviews (n) under the buy box, tab in the URL (`?tab=`), reusing
-  `components/admin/Tabs`; specs tab shows brand, SKU, category, origin, option axes, then admin specs.
+  `components/admin/Tabs`; the rating next to the price opens the Reviews tab.
 - Easy: Similar products (same category, max 8, fetched when scrolled into view; existing `/product/all`).
-  Browser-checked on desktop and mobile: 2 API calls on the page, no console errors.
+- Hard: admin-editable specifications (`details.specifications`, admin row editor, demo specs + top-up).
+- Hard: written reviews (title ≤100, body ≤2000 on the rating; `GET /product/{id}/reviews`, 10 per page;
+  author "Asha K."; audit keeps stars + `textChanged`, never the text).
+- Efficiency: reviews list = 1 paged query + 1 batched name lookup that reads only `name` (no N+1, no user
+  documents loaded); the reviews request fires only when the Reviews tab opens.
+- Also on this branch: 551108d (real CC0 demo photos) — committed here by another session sharing the checkout.
 
-In progress (sub-branches, agents):
-- Hard: `feat/product-page-sections--specs` — admin-editable specifications (backend, admin form, demo data).
-- Hard: `feat/product-page-sections--reviews` — written reviews (title/body, reviews list endpoint, UI).
+Open:
+- No moderation: an admin cannot hide a review yet; no report/helpful votes/photos.
+- CSV import/export does not carry specifications (import keeps them).
+- Demo top-up refills cleared specs on demo products at every start (same as galleries).
+- Reviews cache (`mine`) is not cleared on logout, like product details.
 
-Next: merge both sub-branches into `feat/product-page-sections`, wire `RatingSummary onOpen` to the Reviews tab,
-run full tests, rebuild the Docker stack, browser check, then ask to merge into `dev`.
+Next: full backend suite + browser check of the rebuilt stack, then ask to merge into `dev`.
