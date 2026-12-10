@@ -1,0 +1,94 @@
+package com.sixpack.rating.application;
+
+import com.sixpack.product.CatalogReads;
+import com.sixpack.rating.domain.RatingRepository;
+import com.sixpack.shared.tenant.DefaultTenant;
+import com.sixpack.shared.tenant.TenantContext;
+import java.util.LinkedHashSet;
+import java.util.Random;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
+/**
+ * Local/dev only (same flag as the demo catalog, and it runs after it): gives each demo product 3 to 40 ratings from
+ * synthetic shoppers, mostly 4 and 5 stars. Goes through the counter path, then recounts each product once.
+ * Never touches a product that already has ratings.
+ */
+@Component
+@Order(20)
+public class DemoRatings implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(DemoRatings.class);
+    private static final String DEMO_BRAND = "6Pack Demo";
+    /** Cumulative chance of 1..5 stars: 3%, 5%, 12%, 35%, 45%. */
+    private static final int[] CUMULATIVE = {3, 8, 20, 55, 100};
+
+    private final boolean enabled;
+    private final CatalogReads catalog;
+    private final RatingRepository ratings;
+    private final RatingService service;
+    private final DefaultTenant defaultTenant;
+
+    DemoRatings(@Value("${app.products.demo-catalog:false}") boolean enabled, CatalogReads catalog,
+                RatingRepository ratings, RatingService service, DefaultTenant defaultTenant) {
+        this.enabled = enabled;
+        this.catalog = catalog;
+        this.ratings = ratings;
+        this.service = service;
+        this.defaultTenant = defaultTenant;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        if (enabled) {
+            seedIfMissing();
+        }
+    }
+
+    /** Rates every demo product that has no ratings yet; returns how many products were rated. */
+    public int seedIfMissing() {
+        return TenantContext.callAs(defaultTenant.get(), () -> {
+            Set<String> demoProducts = new LinkedHashSet<>();
+            catalog.forEachListing(10_000, l -> {
+                if (DEMO_BRAND.equals(l.brand())) {
+                    demoProducts.add(l.productId());
+                }
+            });
+            int seeded = 0;
+            for (String productId : demoProducts) {
+                if (!ratings.anyFor(productId)) {
+                    rateProduct(productId);
+                    seeded++;
+                }
+            }
+            if (seeded > 0) {
+                log.info("Demo ratings: rated {} products", seeded);
+            }
+            return seeded;
+        });
+    }
+
+    private void rateProduct(String productId) {
+        Random random = new Random(productId.hashCode()); // the same product always gets the same demo ratings
+        int raters = 3 + random.nextInt(38);
+        for (int n = 1; n <= raters; n++) {
+            service.record(productId, "demo-rater-" + n, stars(random.nextInt(100)));
+        }
+        service.recount(productId);
+    }
+
+    private static int stars(int roll) {
+        for (int i = 0; i < CUMULATIVE.length; i++) {
+            if (roll < CUMULATIVE[i]) {
+                return i + 1;
+            }
+        }
+        return 5;
+    }
+}
