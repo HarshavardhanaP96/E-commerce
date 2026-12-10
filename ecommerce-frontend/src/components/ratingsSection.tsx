@@ -1,24 +1,26 @@
-import { useRef } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { PiStarFill } from "react-icons/pi";
 import { errorMessage } from "../redux/api/baseQuery";
-import { useRateProductMutation } from "../redux/api/productAPI";
+import { useProductReviewsQuery, useRateProductMutation } from "../redux/api/productAPI";
 import { RootState } from "../redux/store";
-import { Product, ProductRating } from "../types/types";
+import { Product, ProductRating, Review } from "../types/types";
+import { formatDate } from "../utils/features";
 import { ratingLabel } from "../utils/ratings";
 import { useInView } from "../utils/useInView";
 import { usePrefersReducedMotion } from "../utils/useAutoAdvance";
 import { Stars, StarInput } from "./rating";
 
 /** Stars, average and count next to the price; a click takes the shopper to the ratings section. */
-export const RatingSummary = ({ rating }: { rating?: ProductRating }) => {
+export const RatingSummary = ({ rating, onOpen }: { rating?: ProductRating; onOpen?: () => void }) => {
   const reduced = usePrefersReducedMotion();
   if (!rating || rating.count < 1) {
     return <p className="rating-summary rating-summary--none">No ratings yet</p>;
   }
   const open = () => {
+    onOpen?.();
     const el = document.getElementById("ratings");
     el?.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
     el?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
@@ -56,11 +58,93 @@ const Histogram = ({ counts, total }: { counts: number[]; total: number }) => {
   );
 };
 
+const TITLE_MAX = 100;
+const BODY_MAX = 2000;
+
+type Mine = { title: string | null; body: string | null } | null;
+
+/** Optional written review for a buyer; the stars come from the star input above it. */
+const ReviewForm = ({ product, mine }: { product: Product; mine: Mine }) => {
+  const [rate, { isLoading }] = useRateProductMutation();
+  const [title, setTitle] = useState(mine?.title ?? "");
+  const [body, setBody] = useState(mine?.body ?? "");
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!product.myRating) return void toast.error("Choose a star rating first");
+    try {
+      await rate({ productId: product._id, stars: product.myRating, title, body }).unwrap();
+      toast.success("Thanks for your review");
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't save your review, please try again"));
+    }
+  };
+
+  return (
+    <form className="review-form" onSubmit={submit}>
+      <h3>{mine?.title || mine?.body ? "Edit your review" : "Write a review (optional)"}</h3>
+      <label>
+        Title
+        <input name="title" value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+        <small>{title.length}/{TITLE_MAX}</small>
+      </label>
+      <label>
+        Review
+        <textarea name="body" rows={5} value={body} maxLength={BODY_MAX} onChange={(e) => setBody(e.target.value)} />
+        <small>{body.length}/{BODY_MAX}</small>
+      </label>
+      <button type="submit" className="btn btn--primary" disabled={isLoading}>
+        Save review
+      </button>
+    </form>
+  );
+};
+
+const ReviewItem = ({ review }: { review: Review }) => (
+  <li className="reviews__item">
+    <div className="reviews__head">
+      <Stars value={review.stars} />
+      <span className="sr-only">Rated {review.stars} out of 5</span>
+      {review.title && <h4>{review.title}</h4>}
+    </div>
+    {review.body && <p className="reviews__body">{review.body}</p>}
+    <p className="reviews__meta">
+      {review.author} · <span className="reviews__verified">Verified buyer</span> ·{" "}
+      <time dateTime={review.updatedAt}>{formatDate(review.updatedAt)}</time>
+    </p>
+  </li>
+);
+
+/** Pages after the first; each page is its own cached query, so "Show more" only fetches the next one. */
+const MoreReviews = ({ id, page }: { id: string; page: number }) => {
+  const { data, isLoading, isError, refetch } = useProductReviewsQuery({ id, page });
+  if (isLoading) return <p className="reviews__state">Loading reviews…</p>;
+  if (isError || !data) return <ReviewsError retry={refetch} />;
+  return (
+    <>
+      {data.reviews.map((r) => (
+        <ReviewItem key={r.id} review={r} />
+      ))}
+    </>
+  );
+};
+
+const ReviewsError = ({ retry }: { retry: () => void }) => (
+  <p className="reviews__state" role="alert">
+    Couldn't load reviews.{" "}
+    <button type="button" className="btn" onClick={retry}>
+      Try again
+    </button>
+  </p>
+);
+
 export const RatingsSection = ({ product }: { product: Product }) => {
   const user = useSelector((s: RootState) => s.userReducer.user);
   const [rate, { isLoading }] = useRateProductMutation();
   const rating = product.rating;
   const total = rating?.count ?? 0;
+  const [pages, setPages] = useState(1);
+  const { data, isLoading: loadingReviews, isError, refetch } = useProductReviewsQuery({ id: product._id, page: 1 });
 
   const submit = async (stars: number) => {
     try {
@@ -116,7 +200,37 @@ export const RatingsSection = ({ product }: { product: Product }) => {
           ) : (
             <p>Only customers who bought this product can rate it.</p>
           )}
+          {user && product.canRate && (
+            <ReviewForm key={`${data?.mine?.title}|${data?.mine?.body}`} product={product} mine={data?.mine ?? null} />
+          )}
         </div>
+      </div>
+
+      <div className="reviews" aria-labelledby="reviews-title">
+        <h3 id="reviews-title">Reviews{data && data.total > 0 ? ` (${data.total})` : ""}</h3>
+        {loadingReviews ? (
+          <p className="reviews__state">Loading reviews…</p>
+        ) : isError || !data ? (
+          <ReviewsError retry={refetch} />
+        ) : data.reviews.length === 0 ? (
+          <p className="reviews__state">No written reviews yet.</p>
+        ) : (
+          <>
+            <ul className="reviews__list">
+              {data.reviews.map((r) => (
+                <ReviewItem key={r.id} review={r} />
+              ))}
+              {Array.from({ length: pages - 1 }, (_, i) => (
+                <MoreReviews key={i + 2} id={product._id} page={i + 2} />
+              ))}
+            </ul>
+            {pages < data.totalPages && (
+              <button type="button" className="btn" onClick={() => setPages(pages + 1)}>
+                Show more
+              </button>
+            )}
+          </>
+        )}
       </div>
     </section>
   );
