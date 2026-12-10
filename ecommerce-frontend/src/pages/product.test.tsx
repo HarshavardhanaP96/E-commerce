@@ -23,12 +23,22 @@ const product: Product = {
 let current: Product = product;
 let similar: Product[] = [];
 const searchArgs = vi.fn();
+const reviewsArgs = vi.fn();
 const rate = vi.fn();
 const toastError = vi.hoisted(() => vi.fn());
 
 vi.mock("../redux/api/productAPI", () => ({
   useProductDetailsQuery: () => ({ data: { success: true, product: current }, isLoading: false, isError: false }),
   useRateProductMutation: () => [rate, { isLoading: false }],
+  useProductReviewsQuery: (args: unknown, opts: unknown) => {
+    reviewsArgs(args, opts);
+    return {
+      data: { success: true, reviews: [], page: 1, totalPages: 1, total: 0, mine: null },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    };
+  },
   useSearchProductsQuery: (args: unknown, opts: unknown) => {
     searchArgs(args, opts);
     return { data: { success: true, products: similar, totalPage: 1 }, isLoading: false, isError: false };
@@ -202,5 +212,21 @@ describe("Product page sections", () => {
     similar = [product];
     await show(null);
     expect(document.querySelector("[aria-labelledby=similar-title]")).toBeNull();
+  });
+});
+
+describe("Product page reviews loading", () => {
+  it("fetches reviews only once the Reviews tab is open", async () => {
+    await show(null);
+    expect(reviewsArgs).toHaveBeenLastCalledWith({ id: "p1", page: 1 }, { skip: true });
+    await click(tabs().find((t) => t.textContent?.startsWith("Reviews"))!);
+    expect(reviewsArgs).toHaveBeenLastCalledWith({ id: "p1", page: 1 }, { skip: false });
+  });
+
+  it("opens the Reviews tab from the rating next to the price", async () => {
+    await show(null);
+    await click(document.querySelector(".rating-summary")!);
+    expect(tabs().find((t) => t.getAttribute("aria-selected") === "true")!.textContent).toBe("Reviews (10)");
+    expect(panel("reviews").hidden).toBe(false);
   });
 });

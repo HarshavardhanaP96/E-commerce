@@ -21,9 +21,12 @@ export const RatingSummary = ({ rating, onOpen }: { rating?: ProductRating; onOp
   }
   const open = () => {
     onOpen?.();
-    const el = document.getElementById("ratings");
-    el?.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
-    el?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    // Next frame: onOpen may have just un-hidden the section, and a hidden element cannot be scrolled to.
+    requestAnimationFrame(() => {
+      const el = document.getElementById("ratings");
+      el?.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      el?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    });
   };
   return (
     <button type="button" className="rating-summary" onClick={open} aria-label={`${ratingLabel(rating)}. Go to ratings`}>
@@ -138,13 +141,17 @@ const ReviewsError = ({ retry }: { retry: () => void }) => (
   </p>
 );
 
-export const RatingsSection = ({ product }: { product: Product }) => {
+/** `active` false (a hidden tab) holds back the reviews request until the shopper opens it. */
+export const RatingsSection = ({ product, active = true }: { product: Product; active?: boolean }) => {
   const user = useSelector((s: RootState) => s.userReducer.user);
   const [rate, { isLoading }] = useRateProductMutation();
   const rating = product.rating;
   const total = rating?.count ?? 0;
   const [pages, setPages] = useState(1);
-  const { data, isLoading: loadingReviews, isError, refetch } = useProductReviewsQuery({ id: product._id, page: 1 });
+  const { data, isLoading: loadingReviews, isError, refetch } = useProductReviewsQuery(
+    { id: product._id, page: 1 },
+    { skip: !active },
+  );
 
   const submit = async (stars: number) => {
     try {

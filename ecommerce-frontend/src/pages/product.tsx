@@ -55,6 +55,7 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
   const withVariants = hasVariants(product);
   const axes = product.variants?.axes ?? [];
 
+  const [, setParams] = useSearchParams();
   const [selection, setSelection] = useState<Selection>(() => defaultSelection(product));
   const [quantity, setQuantity] = useState(1);
 
@@ -118,7 +119,7 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
         <section className="product-info">
           {product.brand && <p className="eyebrow">{product.brand}</p>}
           <h1>{product.name}</h1>
-          <RatingSummary rating={product.rating} />
+          <RatingSummary rating={product.rating} onOpen={() => setParams({ tab: "reviews" }, { replace: true })} />
 
           <p className="product-info__price">
             {showFrom && <small>From </small>}
@@ -266,7 +267,7 @@ const ProductSections = ({ product, sku }: { product: ProductType; sku?: string 
         </table>
       </div>
       <div {...panel("reviews")}>
-        <RatingsSection product={product} />
+        <RatingsSection product={product} active={active === "reviews"} />
       </div>
     </div>
   );
