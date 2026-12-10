@@ -16,7 +16,8 @@ public interface UserRepository {
 
     List<User> findAll(Role role, Gender gender);
 
-    List<User> findAllById(Collection<String> ids);
+    /** Id to display name, in one query that reads only the name field. */
+    java.util.Map<String, String> findNamesByIds(Collection<String> ids);
 
     /** Sets only the non-null arguments. */
     void updateProfile(String id, String name, String phone, String locale);

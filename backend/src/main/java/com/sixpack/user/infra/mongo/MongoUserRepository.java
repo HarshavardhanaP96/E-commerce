@@ -58,9 +58,15 @@ class MongoUserRepository implements UserRepository {
     }
 
     @Override
-    public List<User> findAllById(Collection<String> ids) {
-        return mongo.find(Query.query(Criteria.where("id").in(ids)), UserDocument.class).stream()
-                .map(MongoUserRepository::toDomain).toList();
+    public java.util.Map<String, String> findNamesByIds(Collection<String> ids) {
+        if (ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        Query query = Query.query(Criteria.where("id").in(ids));
+        query.fields().include("name");
+        return mongo.find(query, UserDocument.class).stream()
+                .filter(d -> d.name != null)
+                .collect(java.util.stream.Collectors.toMap(d -> d.id, d -> d.name, (a, b) -> a));
     }
 
     @Override
