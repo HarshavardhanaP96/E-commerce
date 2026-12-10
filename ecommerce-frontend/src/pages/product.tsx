@@ -223,7 +223,7 @@ const ProductSections = ({ product, sku }: { product: ProductType; sku?: string 
   const tabs: TabDef[] = [
     ...(product.description ? [{ key: "description", label: "Description" }] : []),
     { key: "specs", label: "Specifications" },
-    { key: "reviews", label: count ? `Reviews (${count})` : "Reviews" },
+    { key: "reviews", label: count ? `Ratings & reviews (${count})` : "Ratings & reviews" },
   ];
   const asked = params.get("tab");
   const active = tabs.some((t) => t.key === asked) ? (asked as string) : tabs[0].key;

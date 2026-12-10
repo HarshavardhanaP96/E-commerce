@@ -164,7 +164,7 @@ describe("Product page sections", () => {
   it("shows Description, Specifications and Reviews tabs, the description first", async () => {
     current = full;
     await show(null);
-    expect(tabs().map((t) => t.textContent)).toEqual(["Description", "Specifications", "Reviews (10)"]);
+    expect(tabs().map((t) => t.textContent)).toEqual(["Description", "Specifications", "Ratings & reviews (10)"]);
     expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
     expect(panel("description").hidden).toBe(false);
     expect(panel("description").textContent).toContain("Machine wash cold.");
@@ -188,7 +188,7 @@ describe("Product page sections", () => {
 
   it("opens on Specifications when there is no description, and moves between tabs by click", async () => {
     await show(null);
-    expect(tabs().map((t) => t.textContent)).toEqual(["Specifications", "Reviews (10)"]);
+    expect(tabs().map((t) => t.textContent)).toEqual(["Specifications", "Ratings & reviews (10)"]);
     expect(panel("specs").hidden).toBe(false);
     await click(tabs()[1]);
     expect(panel("reviews").hidden).toBe(false);
@@ -219,14 +219,14 @@ describe("Product page reviews loading", () => {
   it("fetches reviews only once the Reviews tab is open", async () => {
     await show(null);
     expect(reviewsArgs).toHaveBeenLastCalledWith({ id: "p1", page: 1 }, { skip: true });
-    await click(tabs().find((t) => t.textContent?.startsWith("Reviews"))!);
+    await click(tabs().find((t) => t.textContent?.startsWith("Ratings"))!);
     expect(reviewsArgs).toHaveBeenLastCalledWith({ id: "p1", page: 1 }, { skip: false });
   });
 
   it("opens the Reviews tab from the rating next to the price", async () => {
     await show(null);
     await click(document.querySelector(".rating-summary")!);
-    expect(tabs().find((t) => t.getAttribute("aria-selected") === "true")!.textContent).toBe("Reviews (10)");
+    expect(tabs().find((t) => t.getAttribute("aria-selected") === "true")!.textContent).toBe("Ratings & reviews (10)");
     expect(panel("reviews").hidden).toBe(false);
   });
 });
