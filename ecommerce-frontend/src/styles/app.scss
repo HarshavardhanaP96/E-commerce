@@ -817,13 +817,12 @@ html[data-surface="admin"] .verify-banner {
 
   &__toggle {
     position: absolute;
-    top: 50%;
+    top: 2px;
+    bottom: 2px;
     right: 0.25rem;
-    transform: translateY(-50%);
     display: grid;
     place-items: center;
     width: 2.25rem;
-    height: 2.25rem;
     padding: 0;
     border: 0;
     border-radius: var(--radius-sm, 6px);

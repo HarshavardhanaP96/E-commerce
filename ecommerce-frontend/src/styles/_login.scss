@@ -39,8 +39,13 @@
         }
 
         > input,
-        > select {
+        > select,
+        > .password-input > input {
           @include field;
+        }
+
+        > .password-input > input {
+          padding-right: 2.75rem;
         }
 
         > input[type="file"] {
