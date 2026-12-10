@@ -47,7 +47,7 @@ server {
     location /uploads/ {
         proxy_pass ${BACKEND_UPSTREAM};
         proxy_set_header Host $http_host;
-        expires 30d;
+        expires off; # the backend sends the immutable Cache-Control; do not override it
     }
 
     # Hashed build assets can be cached forever.

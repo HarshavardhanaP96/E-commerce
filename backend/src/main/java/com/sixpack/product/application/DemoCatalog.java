@@ -4,18 +4,23 @@ import com.sixpack.product.application.CategoryService.CategoryCommand;
 import com.sixpack.product.application.ProductService.DetailsCommand;
 import com.sixpack.product.application.ProductService.ProductCommand;
 import com.sixpack.product.domain.Category;
+import com.sixpack.product.domain.Product;
 import com.sixpack.product.domain.ProductRepository;
 import com.sixpack.shared.tenant.DefaultTenant;
 import com.sixpack.shared.tenant.TenantContext;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +39,9 @@ import org.springframework.stereotype.Component;
 public class DemoCatalog implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoCatalog.class);
+    static final String BRAND = "6Pack Demo";
+    static final int MIN_GALLERY = 5;
+    static final int MAX_GALLERY = 10;
 
     private record Item(String name, double price, int stock, String description) {
     }
@@ -77,7 +85,45 @@ public class DemoCatalog implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (props.demoCatalog()) {
             seedIfEmpty();
+            topUpGalleries();
         }
+    }
+
+    /**
+     * Gives demo products (brand {@value #BRAND}) with fewer than {@value #MIN_GALLERY} gallery images a fresh
+     * random 5-10 image gallery, so a store seeded before galleries existed is upgraded. Idempotent; never touches
+     * other products. Returns how many products were updated.
+     */
+    public int topUpGalleries() {
+        return TenantContext.callAs(defaultTenant.get(), () -> {
+            int updated = 0;
+            for (Product p : products.findAll()) {
+                if (!BRAND.equals(p.details().brand()) || p.details().images().size() >= MIN_GALLERY) {
+                    continue;
+                }
+                productService.update(p.id(), new ProductCommand(null, null, null, null, null,
+                        new DetailsCommand(null, null, null, null, null, null, null, null, null, null, null, null,
+                                gallery(hueOf(p.category()), randomGallerySize()))));
+                updated++;
+            }
+            if (updated > 0) {
+                log.info("Demo catalog: added gallery images to {} products", updated);
+            }
+            return updated;
+        });
+    }
+
+    private static float hueOf(String category) {
+        return CATALOG.stream().filter(s -> s.category().equalsIgnoreCase(category)).findFirst()
+                .map(Section::hue).orElse(0.58f);
+    }
+
+    private static int randomGallerySize() {
+        return ThreadLocalRandom.current().nextInt(MIN_GALLERY, MAX_GALLERY + 1);
+    }
+
+    private static List<byte[]> gallery(float hue, int count) {
+        return IntStream.range(0, count).mapToObj(k -> galleryImage(hue, k)).toList();
     }
 
     /** Seeds the default store if it has no products; returns how many products were created. */
@@ -92,8 +138,9 @@ public class DemoCatalog implements ApplicationRunner {
                         new CategoryCommand(section.category(), null, image(section.hue(), 0)));
                 for (int i = 0; i < section.items().size(); i++) {
                     Item item = section.items().get(i);
-                    DetailsCommand details = new DetailsCommand(null, null, item.description(), "6Pack Demo", null,
-                            null, null, null, List.of("demo"), category.id(), null, null, null);
+                    DetailsCommand details = new DetailsCommand(null, null, item.description(), BRAND, null,
+                            null, null, null, List.of("demo"), category.id(), null, null,
+                            gallery(section.hue(), randomGallerySize()));
                     productService.create(new ProductCommand(item.name(), item.price(), item.stock(),
                             section.category(), image(section.hue(), i + 1), details));
                     created++;
@@ -121,6 +168,51 @@ public class DemoCatalog implements ApplicationRunner {
         } finally {
             g.dispose();
         }
+        return png(img);
+    }
+
+    /**
+     * Gallery picture {@code k}: same colour family as the product, but the hue, shape and angle change from one
+     * picture to the next so the carousel visibly moves. Shapes only, no text (no fonts on the Alpine JRE).
+     */
+    static byte[] galleryImage(float hue, int k) {
+        int size = 1200;
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            float h = hue + k * 0.07f;
+            boolean flip = k % 2 == 1;
+            g.setPaint(new GradientPaint(flip ? size : 0, 0, Color.getHSBColor(h, 0.25f, 0.98f),
+                    flip ? 0 : size, size, Color.getHSBColor(h + 0.05f, 0.7f, 0.72f)));
+            g.fillRect(0, 0, size, size);
+            g.translate(size / 2.0, size / 2.0);
+            g.rotate(Math.toRadians(k * 23));
+            g.setColor(new Color(255, 255, 255, 170));
+            int d = 420 + (k % 3) * 80;
+            switch (k % 5) {
+                case 0 -> g.fillOval(-d / 2, -d / 2, d, d);
+                case 1 -> g.fillRoundRect(-d / 2, -d / 2, d, d, 120, 120);
+                case 2 -> g.fill(new Polygon(new int[] {0, d / 2, -d / 2}, new int[] {-d / 2, d / 2, d / 2}, 3));
+                case 3 -> {
+                    for (int i = -2; i <= 2; i++) {
+                        g.fillRect(-d / 2, i * 90 - 30, d, 60);
+                    }
+                }
+                default -> {
+                    g.setStroke(new BasicStroke(46));
+                    g.setColor(new Color(255, 255, 255, 190));
+                    g.drawOval(-d / 2, -d / 2, d, d);
+                    g.fillOval(-d / 6, -d / 6, d / 3, d / 3);
+                }
+            }
+        } finally {
+            g.dispose();
+        }
+        return png(img);
+    }
+
+    private static byte[] png(BufferedImage img) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {
             ImageIO.write(img, "png", out);
