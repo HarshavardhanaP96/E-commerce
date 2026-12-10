@@ -13,7 +13,8 @@ Done (merged into `dev` and `main` locally, not pushed):
   author "Asha K."; audit keeps stars + `textChanged`, never the text). Older demo stores get demo review text once.
 - Efficiency: reviews list = 1 paged query + 1 batched name lookup that reads only `name` (no N+1, no user
   documents loaded); the reviews request fires only when the Reviews tab opens.
-- Real CC0 demo photos (`feat/demo-photos`) are in too.
+- Real CC0 demo photos (`feat/demo-photos`) are in too, and the flaky marketing delivery-log test fix (fixtures
+  were older than the outbox's 30-day TTL). Full backend suite 903/903, frontend 320/320, build green.
 
 Open:
 - Not browser-checked: reviews list on the rebuilt stack, admin specifications editor.
@@ -21,6 +22,5 @@ Open:
 - CSV import/export does not carry specifications (import keeps them).
 - Demo top-up refills cleared specs on demo products at every start (same as galleries).
 - Reviews cache (`mine`) is not cleared on logout, like product details.
-- Flaky `MarketingServerEventsIntegrationTest` (TTL on hardcoded dates): fix in progress on `fix/delivery-log-paging-flaky`.
 
 Next: push `dev` and `main` (ask first).
