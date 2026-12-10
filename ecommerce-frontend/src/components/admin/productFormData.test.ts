@@ -1,5 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { MAX_GALLERY, splitPictures } from "./productFormData";
+import { MAX_GALLERY, emptyProductForm, specErrors, splitPictures, toFormData } from "./productFormData";
+
+describe("specifications", () => {
+  it("are always sent as a JSON string, [] when none so an edit can clear them", () => {
+    expect(toFormData(emptyProductForm).get("specifications")).toBe("[]");
+    const fd = toFormData({ ...emptyProductForm, specifications: [{ name: "Fit", value: "Slim" }] });
+    expect(JSON.parse(fd.get("specifications") as string)).toEqual([{ name: "Fit", value: "Slim" }]);
+  });
+
+  it("flag half-filled rows, long text and duplicate names per row, ignoring blank rows", () => {
+    const errors = specErrors([
+      { name: "Fit", value: "" },
+      { name: "", value: "" },
+      { name: "", value: "Cotton" },
+      { name: "n".repeat(61), value: "v" },
+      { name: "Color", value: "Red" },
+      { name: " color ", value: "Blue" },
+    ]);
+    expect(errors[0]).toMatch(/value/i);
+    expect(errors[1]).toBeUndefined();
+    expect(errors[2]).toMatch(/name/i);
+    expect(errors[3]).toMatch(/60/);
+    expect(errors[4]).toBeUndefined();
+    expect(errors[5]).toMatch(/twice/i);
+    expect(specErrors([{ name: "Fit", value: "Slim" }]).some(Boolean)).toBe(false);
+  });
+});
 
 const file = (name: string, size = 10) => new File([new Uint8Array(size)], name, { type: "image/png" });
 

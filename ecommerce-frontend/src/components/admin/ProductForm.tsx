@@ -2,7 +2,8 @@ import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { transformImage } from "../../utils/features";
 import { useCategoryTreeQuery } from "../../redux/api/categoryAPI";
 import { LuAlertCircle, LuImagePlus } from "react-icons/lu";
-import { MAX_GALLERY, ProductFormValues, splitPictures } from "./productFormData";
+import { MAX_GALLERY, ProductFormValues, specErrors, splitPictures } from "./productFormData";
+import SpecificationsEditor from "./SpecificationsEditor";
 import { currencySymbol, formatMoney } from "../../utils/money";
 
 type Props = {
@@ -115,7 +116,15 @@ const ProductForm = ({ values, onChange, onSubmit, currentPhoto, currentImages =
         </div>
       </section>
 
-      <form id="product-form" className="card form-grid" onSubmit={onSubmit}>
+      <form
+        id="product-form"
+        className="card form-grid"
+        onSubmit={(e) => {
+          // The editor shows the reasons inline; nothing is sent while a row is wrong.
+          if (specErrors(values.specifications).some(Boolean)) return e.preventDefault();
+          onSubmit(e);
+        }}
+      >
         <label>
           Name
           <input value={values.name} onChange={set("name")} maxLength={120} required={!currentPhoto} />
@@ -203,6 +212,7 @@ const ProductForm = ({ values, onChange, onSubmit, currentPhoto, currentImages =
           Description
           <textarea value={values.description} onChange={set("description")} rows={3} maxLength={5000} />
         </label>
+        <SpecificationsEditor rows={values.specifications} onChange={(specifications) => onChange({ ...values, specifications })} />
       </form>
     </div>
   );
