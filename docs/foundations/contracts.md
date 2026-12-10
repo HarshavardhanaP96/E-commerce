@@ -487,9 +487,12 @@ Every `ProductView` (list, latest, search, details) gains `rating: {average, cou
 details response as `rating.stars`). `GET /product/{id}` adds `myRating` (int or null) and `canRate` (bool) when
 the caller is signed in, so the product page needs no extra call.
 
-**Demo data (local only, `DEMO_CATALOG=true`).** Each demo product gets 5–10 generated gallery images (stored
-through `storeImage`, so compressed with siblings); on startup, demo products (brand `6Pack Demo`) with fewer than
-5 gallery images are topped up, so an existing local store is upgraded. Demo ratings: 3–40 ratings per demo
+**Demo data (local only, `DEMO_CATALOG=true`).** Each demo product uses real CC0 photos bundled in
+`backend/src/main/resources/demo/photos/<product-slug>/1..n.jpg` (5–6 per product, 1200 px, sources in `CREDITS.txt`
+there): photo 1 is the main photo, the rest the gallery, all stored through `storeImage` (compressed with siblings)
+and tagged `demo-photos`. On startup, demo products (brand `6Pack Demo`) without that tag get the bundled photos once,
+so an existing local store is upgraded; a demo product with no bundled photos and fewer than 5 pictures gets a
+generated 5–10 image gallery instead. Demo ratings: 3–40 ratings per demo
 product from synthetic user ids `demo-rater-<n>` written through the same counter path (not the buyer check).
 
 ### Product page sections (branch `feat/product-page-sections`, 2026-12-10)

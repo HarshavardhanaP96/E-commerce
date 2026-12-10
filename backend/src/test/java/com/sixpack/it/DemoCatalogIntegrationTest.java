@@ -76,17 +76,48 @@ class DemoCatalogIntegrationTest extends IntegrationTest {
     @Autowired
     ProductService productService;
     @Test
-    void everyDemoProductGetsFiveToTenGalleryImagesWithSizes() throws Exception {
+    void everyDemoProductShowsFiveToTenPicturesWithSizes() throws Exception {
         demo.seedIfEmpty();
 
         for (Product p : productRepository.findAll()) {
-            assertThat(p.details().images()).hasSizeBetween(5, 10).doesNotHaveDuplicates();
+            // the storefront gallery is the main photo followed by the gallery images
+            assertThat(1 + p.details().images().size()).isBetween(5, 10);
+            assertThat(p.details().images()).doesNotHaveDuplicates();
             for (String path : p.details().images()) {
                 assertThat(path).matches(".*-1600\\.jpg");
                 mvc.perform(get("/" + path.replace("-1600.", "-480.")))
                         .andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"));
             }
         }
+    }
+
+    @Test
+    void demoProductsUseTheBundledRealPhotos() {
+        demo.seedIfEmpty();
+
+        for (Product p : productRepository.findAll()) {
+            int bundled = DemoCatalog.photos(p.name()).size();
+            assertThat(bundled).as(p.name()).isBetween(5, 10);
+            assertThat(p.details().tags()).contains(DemoCatalog.PHOTOS_TAG);
+            assertThat(p.details().images()).as(p.name()).hasSize(bundled - 1);
+        }
+    }
+
+    @Test
+    void startupSwapsGeneratedPicturesOfAnOlderDemoStoreForRealPhotosOnce() {
+        Product old = productService.create(new ProductCommand("Wool Beanie", 599.0, 5, "Accessories",
+                TestImages.png(), new DetailsCommand(null, null, null, "6Pack Demo", null, null, null, null,
+                        List.of("demo"), null, null, null, List.of(TestImages.png(), TestImages.png(),
+                        TestImages.png(), TestImages.png(), TestImages.png()))));
+
+        assertThat(demo.topUpGalleries()).isEqualTo(1);
+
+        Product now = productRepository.findById(old.id()).orElseThrow();
+        assertThat(now.photo()).isNotEqualTo(old.photo()).endsWith("-1600.jpg");
+        assertThat(now.details().images()).hasSize(DemoCatalog.photos("Wool Beanie").size() - 1)
+                .doesNotContainAnyElementsOf(old.details().images());
+        assertThat(now.details().tags()).contains("demo", DemoCatalog.PHOTOS_TAG);
+        assertThat(demo.topUpGalleries()).isZero();
     }
 
     @Test
