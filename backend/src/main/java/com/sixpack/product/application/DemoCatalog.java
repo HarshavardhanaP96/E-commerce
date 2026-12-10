@@ -18,7 +18,10 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
@@ -27,6 +30,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 /**
@@ -42,6 +46,8 @@ public class DemoCatalog implements ApplicationRunner {
     static final String BRAND = "6Pack Demo";
     static final int MIN_GALLERY = 5;
     static final int MAX_GALLERY = 10;
+    /** Marks a demo product whose pictures are the bundled photos (resources/demo/photos/&lt;slug&gt;/1..n.jpg). */
+    public static final String PHOTOS_TAG = "demo-photos";
 
     private record Item(String name, double price, int stock, String description) {
     }
@@ -90,15 +96,29 @@ public class DemoCatalog implements ApplicationRunner {
     }
 
     /**
-     * Gives demo products (brand {@value #BRAND}) with fewer than {@value #MIN_GALLERY} gallery images a fresh
-     * random 5-10 image gallery, so a store seeded before galleries existed is upgraded. Idempotent; never touches
+     * Upgrades demo products (brand {@value #BRAND}) of a store seeded earlier: once, their generated pictures are
+     * swapped for the bundled photos (tagged {@value #PHOTOS_TAG}); a demo product with no bundled photos and fewer
+     * than {@value #MIN_GALLERY} pictures gets a generated 5-10 image gallery. Idempotent; never touches
      * other products. Returns how many products were updated.
      */
     public int topUpGalleries() {
         return TenantContext.callAs(defaultTenant.get(), () -> {
             int updated = 0;
             for (Product p : products.findAll()) {
-                if (!BRAND.equals(p.details().brand()) || p.details().images().size() >= MIN_GALLERY) {
+                if (!BRAND.equals(p.details().brand())) {
+                    continue;
+                }
+                List<byte[]> photos = p.details().tags().contains(PHOTOS_TAG) ? List.of() : photos(p.name());
+                if (!photos.isEmpty()) { // older demo store: swap generated pictures for the bundled photos once
+                    List<String> tags = new ArrayList<>(p.details().tags());
+                    tags.add(PHOTOS_TAG);
+                    productService.update(p.id(), new ProductCommand(null, null, null, null, photos.get(0),
+                            new DetailsCommand(null, null, null, null, null, null, null, null, tags, null, null,
+                                    null, photos.subList(1, photos.size()))));
+                    updated++;
+                    continue;
+                }
+                if (p.details().images().size() >= MIN_GALLERY - 1) {
                     continue;
                 }
                 productService.update(p.id(), new ProductCommand(null, null, null, null, null,
@@ -138,17 +158,38 @@ public class DemoCatalog implements ApplicationRunner {
                         new CategoryCommand(section.category(), null, image(section.hue(), 0)));
                 for (int i = 0; i < section.items().size(); i++) {
                     Item item = section.items().get(i);
+                    List<byte[]> photos = photos(item.name());
+                    boolean real = !photos.isEmpty();
                     DetailsCommand details = new DetailsCommand(null, null, item.description(), BRAND, null,
-                            null, null, null, List.of("demo"), category.id(), null, null,
-                            gallery(section.hue(), randomGallerySize()));
+                            null, null, null, real ? List.of("demo", PHOTOS_TAG) : List.of("demo"), category.id(),
+                            null, null, real ? photos.subList(1, photos.size())
+                                    : gallery(section.hue(), randomGallerySize()));
                     productService.create(new ProductCommand(item.name(), item.price(), item.stock(),
-                            section.category(), image(section.hue(), i + 1), details));
+                            section.category(), real ? photos.get(0) : image(section.hue(), i + 1), details));
                     created++;
                 }
             }
             log.info("Demo catalog: created {} products in {} categories", created, CATALOG.size());
             return created;
         });
+    }
+
+    /** The bundled CC0 photos for a demo product, first one is the main photo; empty when none are bundled. */
+    public static List<byte[]> photos(String productName) {
+        String slug = productName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        List<byte[]> out = new ArrayList<>();
+        for (int n = 1; n <= MAX_GALLERY; n++) {
+            ClassPathResource photo = new ClassPathResource("demo/photos/" + slug + "/" + n + ".jpg");
+            if (!photo.exists()) {
+                break;
+            }
+            try (InputStream in = photo.getInputStream()) {
+                out.add(in.readAllBytes());
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return out;
     }
 
     /** A plain gradient tile per item; drawn without fonts so it works on a headless JRE with none installed. */
