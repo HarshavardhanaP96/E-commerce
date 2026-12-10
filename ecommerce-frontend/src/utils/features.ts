@@ -17,6 +17,20 @@ export const transformImage = (url?: string) => {
   return `${server}/${url.replace(/^\/+/, "")}`;
 };
 
+const SIBLING = /-1600(\.(?:jpg|png))$/;
+
+/** One width of an upload that has resized siblings (`-1600` path); anything else is returned as is. */
+export const imageAt = (url: string | undefined, width: 480 | 960 | 1600) =>
+  transformImage(url).replace(SIBLING, `-${width}$1`);
+
+/** `src` plus `srcSet`/`sizes` for uploads with -480/-960/-1600 siblings; other paths get `src` only. */
+export const responsiveImage = (url: string | undefined, sizes?: string) => {
+  const src = transformImage(url);
+  if (!url || !SIBLING.test(url)) return { src } as { src: string; srcSet?: string; sizes?: string };
+  const srcSet = ([480, 960, 1600] as const).map((w) => `${imageAt(url, w)} ${w}w`).join(", ");
+  return { src, srcSet, sizes };
+};
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Labels for the last `n` months, oldest first, ending with the current month (matches API arrays). */
