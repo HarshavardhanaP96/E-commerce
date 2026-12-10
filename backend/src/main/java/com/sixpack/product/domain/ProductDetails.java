@@ -20,10 +20,11 @@ public record ProductDetails(
         ProductVariants variants,
         Integer lowStockThreshold,
         SizeChart sizeChart,
-        ProductRating rating) {
+        ProductRating rating,
+        List<ProductSpec> specifications) {
 
     public static final ProductDetails EMPTY = new ProductDetails(null, null, null, null, null, null, null, null,
-            null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null);
 
     public ProductDetails {
         status = status == null ? ProductStatus.ACTIVE : status;
@@ -32,6 +33,16 @@ public record ProductDetails(
         variants = variants == null ? ProductVariants.EMPTY : variants;
         sizeChart = sizeChart == null ? SizeChart.EMPTY : sizeChart;
         rating = rating == null ? ProductRating.NONE : rating;
+        specifications = specifications == null ? List.of() : List.copyOf(specifications);
+    }
+
+    /** Pre-specifications shape, kept so existing callers compile unchanged. */
+    public ProductDetails(String slug, String sku, String description, String brand, Double mrp, Double taxRate,
+                          String hsn, ProductStatus status, List<String> tags, List<String> images,
+                          String categoryId, String countryOfOrigin, ProductVariants variants,
+                          Integer lowStockThreshold, SizeChart sizeChart, ProductRating rating) {
+        this(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, images, categoryId, countryOfOrigin,
+                variants, lowStockThreshold, sizeChart, rating, null);
     }
 
     /** Pre-ratings shape, kept so existing callers compile unchanged. Rating counters are never written by a save. */
@@ -40,7 +51,7 @@ public record ProductDetails(
                           String categoryId, String countryOfOrigin, ProductVariants variants,
                           Integer lowStockThreshold, SizeChart sizeChart) {
         this(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, images, categoryId, countryOfOrigin,
-                variants, lowStockThreshold, sizeChart, null);
+                variants, lowStockThreshold, sizeChart, null, null);
     }
 
     /** Pre-variants shape, kept so existing callers compile unchanged. */
@@ -53,17 +64,17 @@ public record ProductDetails(
 
     public ProductDetails withImages(List<String> newImages) {
         return new ProductDetails(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, newImages,
-                categoryId, countryOfOrigin, variants, lowStockThreshold, sizeChart, rating);
+                categoryId, countryOfOrigin, variants, lowStockThreshold, sizeChart, rating, specifications);
     }
 
     public ProductDetails withVariants(ProductVariants newVariants) {
         return new ProductDetails(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, images,
-                categoryId, countryOfOrigin, newVariants, lowStockThreshold, sizeChart, rating);
+                categoryId, countryOfOrigin, newVariants, lowStockThreshold, sizeChart, rating, specifications);
     }
 
     public ProductDetails withSizeChart(SizeChart newSizeChart) {
         return new ProductDetails(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, images,
-                categoryId, countryOfOrigin, variants, lowStockThreshold, newSizeChart, rating);
+                categoryId, countryOfOrigin, variants, lowStockThreshold, newSizeChart, rating, specifications);
     }
 
     /** This product's threshold, or the store default when it has none. */

@@ -153,6 +153,25 @@ class DemoCatalogIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void demoProductsGetFourToEightSpecsAndOlderOnesAreToppedUpOnce() {
+        demo.seedIfEmpty();
+        for (Product p : productRepository.findAll()) {
+            assertThat(p.details().specifications()).hasSizeBetween(4, 8);
+        }
+        Product demoProduct = productRepository.findAll().get(0);
+        productService.update(demoProduct.id(), new ProductCommand(null, null, null, null, null,
+                new DetailsCommand(null, null, null, null, null, null, null, null, null, null, null, null, null,
+                        List.of())));
+        assertThat(productRepository.findById(demoProduct.id()).orElseThrow().details().specifications()).isEmpty();
+
+        assertThat(demo.topUpSpecifications()).isEqualTo(1);
+
+        assertThat(productRepository.findById(demoProduct.id()).orElseThrow().details().specifications())
+                .hasSizeBetween(4, 8);
+        assertThat(demo.topUpSpecifications()).isZero();
+    }
+
+    @Test
     void topUpIsAuditedAsTheSystem() throws Exception {
         org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
         demo.seedIfEmpty();

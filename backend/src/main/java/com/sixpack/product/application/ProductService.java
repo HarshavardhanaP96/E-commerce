@@ -20,6 +20,7 @@ import com.sixpack.product.domain.CategoryRepository;
 import com.sixpack.product.domain.ProductDetails;
 import com.sixpack.product.domain.ProductStatus;
 import com.sixpack.product.domain.ProductVariants;
+import com.sixpack.product.domain.ProductSpec;
 import com.sixpack.product.domain.SizeChart;
 import com.sixpack.product.domain.Slugs;
 import com.sixpack.product.domain.StockAlert;
@@ -56,9 +57,18 @@ public class ProductService {
 
     public record DetailsCommand(String slug, String sku, String description, String brand, Double mrp,
                                  Double taxRate, String hsn, String status, List<String> tags, String categoryId,
-                                 String countryOfOrigin, Integer lowStockThreshold, List<byte[]> images) {
+                                 String countryOfOrigin, Integer lowStockThreshold, List<byte[]> images,
+                                 List<ProductSpec> specifications) {
         public static final DetailsCommand NONE =
                 new DetailsCommand(null, null, null, null, null, null, null, null, null, null, null, null, null);
+
+        /** Without specifications (null keeps the stored list). */
+        public DetailsCommand(String slug, String sku, String description, String brand, Double mrp, Double taxRate,
+                              String hsn, String status, List<String> tags, String categoryId,
+                              String countryOfOrigin, Integer lowStockThreshold, List<byte[]> images) {
+            this(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, categoryId, countryOfOrigin,
+                    lowStockThreshold, images, null);
+        }
     }
 
     public record VariantsCommand(List<AxisInput> axes, List<VariantInput> variants) {
@@ -403,7 +413,8 @@ public class ProductService {
                 hasText(c.status()) ? ProductStatus.parse(c.status()) : cur.status(),
                 c.tags() != null && !c.tags().isEmpty() ? normalizeTags(c.tags()) : cur.tags(),
                 cur.images(), categoryId, pick(c.countryOfOrigin(), cur.countryOfOrigin()), cur.variants(),
-                lowStockThreshold(c.lowStockThreshold(), cur.lowStockThreshold()), cur.sizeChart());
+                lowStockThreshold(c.lowStockThreshold(), cur.lowStockThreshold()), cur.sizeChart(), cur.rating(),
+                c.specifications() != null ? ProductSpec.normalize(c.specifications()) : cur.specifications());
     }
 
     private static Integer lowStockThreshold(Integer proposed, Integer current) {

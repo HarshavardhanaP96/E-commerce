@@ -43,6 +43,7 @@ const ProductManagement = () => {
         categoryId: product.categoryId ?? "",
         countryOfOrigin: product.countryOfOrigin ?? "",
         lowStockThreshold: product.lowStockThreshold != null ? String(product.lowStockThreshold) : "",
+        specifications: product.specifications ?? [],
       });
     }
   }, [product]);

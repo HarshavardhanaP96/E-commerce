@@ -7,6 +7,7 @@ import com.sixpack.product.ProductRating;
 import com.sixpack.product.ProductRatingLookup.Mine;
 import com.sixpack.product.domain.Product;
 import com.sixpack.product.domain.ProductDetails;
+import com.sixpack.product.domain.ProductSpec;
 import com.sixpack.product.domain.ProductVariants;
 import com.sixpack.product.domain.SizeChart;
 import java.time.Instant;
@@ -16,7 +17,8 @@ record ProductView(@JsonProperty("_id") String id, String name, String photo, do
                    String category, Instant createdAt, String slug, String sku, String description, String brand,
                    Double mrp, Double taxRate, String hsn, String status, List<String> tags, List<String> images,
                    String categoryId, String countryOfOrigin, VariantsView variants, Integer lowStockThreshold,
-                   int lowStockAt, SizeChartView sizeChart, RatingView rating, @JsonUnwrapped Mine mine) {
+                   int lowStockAt, SizeChartView sizeChart, RatingView rating, List<ProductSpec> specifications,
+                   @JsonUnwrapped Mine mine) {
 
     /** @param stars ratings per star 1..5; only on the details response */
     record RatingView(double average, int count, @JsonInclude(JsonInclude.Include.NON_NULL) List<Integer> stars) {
@@ -60,7 +62,7 @@ record ProductView(@JsonProperty("_id") String id, String name, String photo, do
                 d.slug(), d.sku(), d.description(), d.brand(), d.mrp(), d.taxRate(), d.hsn(), d.status().name(),
                 d.tags(), d.images(), d.categoryId(), d.countryOfOrigin(), VariantsView.from(d.variants()),
                 d.lowStockThreshold(), d.lowStockAt(lowStockDefault), SizeChartView.from(d.sizeChart()),
-                new RatingView(d.rating().average(), d.rating().count(), null), null);
+                new RatingView(d.rating().average(), d.rating().count(), null), d.specifications(), null);
     }
 
     /** The product page: adds the per-star counts and, for a signed-in shopper, their own rating and whether they may rate. */
@@ -70,6 +72,6 @@ record ProductView(@JsonProperty("_id") String id, String name, String photo, do
         return new ProductView(v.id, v.name, v.photo, v.price, v.stock, v.category, v.createdAt, v.slug, v.sku,
                 v.description, v.brand, v.mrp, v.taxRate, v.hsn, v.status, v.tags, v.images, v.categoryId,
                 v.countryOfOrigin, v.variants, v.lowStockThreshold, v.lowStockAt, v.sizeChart,
-                new RatingView(r.average(), r.count(), r.stars()), mine);
+                new RatingView(r.average(), r.count(), r.stars()), v.specifications, mine);
     }
 }

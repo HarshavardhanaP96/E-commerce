@@ -298,7 +298,7 @@ public class ProductCsvService {
                         simple != null && simple.mrp() != null ? simple.mrp() : d.mrp(), d.taxRate(), d.hsn(),
                         simple != null && simple.status() != null ? ProductStatus.parse(simple.status()) : d.status(),
                         d.tags(), d.images(), d.categoryId(), d.countryOfOrigin(), d.variants(),
-                        threshold != null ? threshold : d.lowStockThreshold(), d.sizeChart())));
+                        threshold != null ? threshold : d.lowStockThreshold(), d.sizeChart(), d.rating(), d.specifications())));
             }
 
             products.updateVariants(id, current -> {
