@@ -1,5 +1,6 @@
 package com.sixpack.product.domain;
 
+import com.sixpack.product.ProductRating;
 import java.util.List;
 
 /** Optional catalogue fields. Legacy products carry {@link #EMPTY}. */
@@ -18,7 +19,8 @@ public record ProductDetails(
         String countryOfOrigin,
         ProductVariants variants,
         Integer lowStockThreshold,
-        SizeChart sizeChart) {
+        SizeChart sizeChart,
+        ProductRating rating) {
 
     public static final ProductDetails EMPTY = new ProductDetails(null, null, null, null, null, null, null, null,
             null, null, null, null, null, null, null);
@@ -29,6 +31,16 @@ public record ProductDetails(
         images = images == null ? List.of() : List.copyOf(images);
         variants = variants == null ? ProductVariants.EMPTY : variants;
         sizeChart = sizeChart == null ? SizeChart.EMPTY : sizeChart;
+        rating = rating == null ? ProductRating.NONE : rating;
+    }
+
+    /** Pre-ratings shape, kept so existing callers compile unchanged. Rating counters are never written by a save. */
+    public ProductDetails(String slug, String sku, String description, String brand, Double mrp, Double taxRate,
+                          String hsn, ProductStatus status, List<String> tags, List<String> images,
+                          String categoryId, String countryOfOrigin, ProductVariants variants,
+                          Integer lowStockThreshold, SizeChart sizeChart) {
+        this(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, images, categoryId, countryOfOrigin,
+                variants, lowStockThreshold, sizeChart, null);
     }
 
     /** Pre-variants shape, kept so existing callers compile unchanged. */
@@ -41,17 +53,17 @@ public record ProductDetails(
 
     public ProductDetails withImages(List<String> newImages) {
         return new ProductDetails(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, newImages,
-                categoryId, countryOfOrigin, variants, lowStockThreshold, sizeChart);
+                categoryId, countryOfOrigin, variants, lowStockThreshold, sizeChart, rating);
     }
 
     public ProductDetails withVariants(ProductVariants newVariants) {
         return new ProductDetails(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, images,
-                categoryId, countryOfOrigin, newVariants, lowStockThreshold, sizeChart);
+                categoryId, countryOfOrigin, newVariants, lowStockThreshold, sizeChart, rating);
     }
 
     public ProductDetails withSizeChart(SizeChart newSizeChart) {
         return new ProductDetails(slug, sku, description, brand, mrp, taxRate, hsn, status, tags, images,
-                categoryId, countryOfOrigin, variants, lowStockThreshold, newSizeChart);
+                categoryId, countryOfOrigin, variants, lowStockThreshold, newSizeChart, rating);
     }
 
     /** This product's threshold, or the store default when it has none. */

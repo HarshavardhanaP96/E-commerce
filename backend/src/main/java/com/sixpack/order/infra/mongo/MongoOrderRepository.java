@@ -113,6 +113,13 @@ class MongoOrderRepository implements OrderRepository {
     }
 
     @Override
+    public boolean existsPaidWithProduct(String userId, String productId) {
+        return mongo.exists(Query.query(Criteria.where("user").is(userId)
+                .and("payment.status").in(PaymentInfo.PAID, PaymentInfo.PARTIALLY_REFUNDED)
+                .and("orderItems.productId").is(productId)), OrderDocument.class);
+    }
+
+    @Override
     public boolean hasAnyOrder(String userId) {
         return mongo.exists(Query.query(Criteria.where("user").is(userId)), OrderDocument.class);
     }

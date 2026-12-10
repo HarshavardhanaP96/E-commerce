@@ -41,6 +41,9 @@ public interface OrderRepository {
      */
     void anonymiseShippingForUser(String userId);
 
+    /** True when the user has an order paid and not fully refunded with a line for the product. */
+    boolean existsPaidWithProduct(String userId, String productId);
+
     /** Ids of paid orders created in [from, to) with an analytics or marketing consent, oldest first. */
     List<String> findConsentedIdsBetween(Instant from, Instant to, int limit);
 }

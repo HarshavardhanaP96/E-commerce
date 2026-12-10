@@ -1,11 +1,14 @@
 package com.sixpack.product.web;
 
+import com.sixpack.product.ProductRatingLookup;
+import com.sixpack.product.ProductRatingLookup.Mine;
 import com.sixpack.product.application.ProductCsvService;
 import com.sixpack.product.application.ProductCsvService.ImportResult;
 import com.sixpack.product.application.ProductService;
 import com.sixpack.product.application.ProductService.ProductCommand;
 import com.sixpack.product.domain.Product;
 import com.sixpack.shared.PageResult;
+import com.sixpack.shared.security.AuthUser;
 import com.sixpack.shared.web.ApiResponse;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.Valid;
@@ -26,6 +29,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,10 +54,12 @@ class ProductController {
 
     private final ProductService service;
     private final ProductCsvService csv;
+    private final ProductRatingLookup ratings;
 
-    ProductController(ProductService service, ProductCsvService csv) {
+    ProductController(ProductService service, ProductCsvService csv, ProductRatingLookup ratings) {
         this.service = service;
         this.csv = csv;
+        this.ratings = ratings;
     }
 
     @GetMapping("/latest")
@@ -139,8 +146,10 @@ class ProductController {
     }
 
     @GetMapping("/{id}")
-    Map<String, Object> get(@PathVariable String id) {
-        return ApiResponse.of("product", view(service.get(id)));
+    Map<String, Object> get(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+        Product product = service.get(id);
+        Mine mine = jwt == null ? null : ratings.forUser(AuthUser.from(jwt).id(), id);
+        return ApiResponse.of("product", ProductView.detailed(product, service.lowStockDefault(), mine));
     }
 
     @PostMapping(value = "/new", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
