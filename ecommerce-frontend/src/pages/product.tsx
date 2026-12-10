@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
@@ -9,7 +9,9 @@ import { useProductDetailsQuery } from "../redux/api/productAPI";
 import { addToCart } from "../redux/reducer/cartReducer";
 import { RootState } from "../redux/store";
 import { OptionAxis, Product as ProductType } from "../types/types";
-import { formatMoney, transformImage } from "../utils/features";
+import { formatMoney } from "../utils/features";
+import ProductGallery from "../components/productGallery";
+import { RatingsSection, RatingSummary } from "../components/ratingsSection";
 import { commerce, shippingNote } from "../utils/pricing";
 import { policyPath } from "../legal/policies";
 import {
@@ -53,7 +55,6 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
 
   const [selection, setSelection] = useState<Selection>(() => defaultSelection(product));
   const [quantity, setQuantity] = useState(1);
-  const [imageIndex, setImageIndex] = useState(0);
 
   const variant = useMemo(() => findVariant(product, selection), [product, selection]);
   const images = useMemo(() => galleryImages(product, selection), [product, selection]);
@@ -70,7 +71,6 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
   useEffect(() => {
     track("view_item", { items: [{ id: product._id, name: product.name, price: product.price, quantity: 1 }], value: product.price });
   }, [product]);
-  useEffect(() => setImageIndex(0), [images.length, selection]);
   // Keep the stepper within what can still be added after the choice or the cart changes.
   useEffect(() => setQuantity((q) => Math.max(1, Math.min(q, room || 1))), [room]);
 
@@ -111,36 +111,12 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
       </Link>
 
       <div className="product-page__grid">
-        <section className="gallery" aria-label="Product images">
-          <div className="gallery__main">
-            {images[imageIndex] && (
-              <Fragment key={images[imageIndex]}>
-                <img className="gallery__backdrop" src={transformImage(images[imageIndex])} alt="" aria-hidden />
-                <img src={transformImage(images[imageIndex])} alt={product.name} />
-              </Fragment>
-            )}
-          </div>
-          {images.length > 1 && (
-            <ul className="gallery__thumbs">
-              {images.map((src, i) => (
-                <li key={src}>
-                  <button
-                    className={i === imageIndex ? "is-active" : ""}
-                    onClick={() => setImageIndex(i)}
-                    aria-label={`Show image ${i + 1}`}
-                    aria-current={i === imageIndex}
-                  >
-                    <img src={transformImage(src)} alt="" loading="lazy" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <ProductGallery images={images} name={product.name} />
 
         <section className="product-info">
           {product.brand && <p className="eyebrow">{product.brand}</p>}
           <h1>{product.name}</h1>
+          <RatingSummary rating={product.rating} />
 
           <p className="product-info__price">
             {showFrom && <small>From </small>}
@@ -245,6 +221,8 @@ const ProductDetail = ({ product }: { product: ProductType }) => {
           </dl>
         </section>
       </div>
+
+      <RatingsSection product={product} />
     </div>
   );
 };
