@@ -344,6 +344,32 @@ class RatingIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void demoRatingsSeededBeforeReviewsGetTextOnceWithoutChangingStarsOrCounters() {
+        demoCatalog.seedIfEmpty();
+        demoRatings.seedIfMissing();
+        // An older demo store: ratings were seeded before review text existed.
+        mongo.getCollection("product_ratings").updateMany(new Document(),
+                new Document("$unset", new Document("title", "").append("body", "")));
+        List<Document> before = mongo.getCollection("products").find().into(new ArrayList<>());
+        long stars = mongo.getCollection("product_ratings").find().into(new ArrayList<>()).stream()
+                .mapToLong(d -> d.getInteger("stars")).sum();
+
+        assertThat(demoRatings.seedIfMissing()).isGreaterThanOrEqualTo(8);
+
+        long withText = mongo.getCollection("product_ratings")
+                .countDocuments(new Document("body", new Document("$ne", null)));
+        assertThat(withText).isPositive();
+        assertThat(mongo.getCollection("product_ratings").find().into(new ArrayList<>()).stream()
+                .mapToLong(d -> d.getInteger("stars")).sum()).isEqualTo(stars);
+        for (Document p : before) {
+            Document now = mongo.getCollection("products").find(new Document("_id", p.get("_id"))).first();
+            assertThat(now.get("ratingCount")).isEqualTo(p.get("ratingCount"));
+            assertThat(now.get("ratingSum")).isEqualTo(p.get("ratingSum"));
+        }
+        assertThat(demoRatings.seedIfMissing()).isZero();
+    }
+
+    @Test
     void reviewTextIsTrimmedBlankBecomesNullAndOnlyStarsKeepsStoredText() throws Exception {
         String id = createProduct(adminToken(), "Lamp", 400, 50, "home");
         String a = buyer("a@x.dev", id);

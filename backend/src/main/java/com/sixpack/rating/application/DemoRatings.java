@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 /**
  * Local/dev only (same flag as the demo catalog, and it runs after it): gives each demo product 3 to 40 ratings from
  * synthetic shoppers, mostly 4 and 5 stars. Goes through the counter path, then recounts each product once.
- * Never touches a product that already has ratings.
+ * A product that already has ratings is only given the demo review text it was seeded without (older stores).
  */
 @Component
 @Order(20)
@@ -64,7 +64,7 @@ public class DemoRatings implements ApplicationRunner {
         }
     }
 
-    /** Rates every demo product that has no ratings yet; returns how many products were rated. */
+    /** Rates every demo product that has no ratings yet, or adds missing review text; returns how many changed. */
     public int seedIfMissing() {
         return TenantContext.callAs(defaultTenant.get(), () -> {
             Set<String> demoProducts = new LinkedHashSet<>();
@@ -76,7 +76,9 @@ public class DemoRatings implements ApplicationRunner {
             int seeded = 0;
             for (String productId : demoProducts) {
                 if (!ratings.anyFor(productId)) {
-                    rateProduct(productId);
+                    rateProduct(productId, false);
+                    seeded++;
+                } else if (ratings.reviews(productId, 1, 1).total() == 0 && rateProduct(productId, true) > 0) {
                     seeded++;
                 }
             }
@@ -87,16 +89,31 @@ public class DemoRatings implements ApplicationRunner {
         });
     }
 
-    private void rateProduct(String productId) {
+    /**
+     * Seeds the product's demo ratings. With {@code textOnly} it replays the same raters and only adds text to an
+     * existing demo rating that still has the replayed stars, so counters never move. Returns ratings written.
+     */
+    private int rateProduct(String productId, boolean textOnly) {
         Random random = new Random(productId.hashCode()); // the same product always gets the same demo ratings
         int raters = 3 + random.nextInt(38);
+        int written = 0;
         for (int n = 1; n <= raters; n++) {
             int stars = stars(random.nextInt(100));
             String[] text = random.nextInt(100) < 35 ? TEXTS[stars - 1][random.nextInt(TEXTS[stars - 1].length)] : null;
-            service.record(productId, "demo-rater-" + n, stars, text == null ? null : text[0],
-                    text == null ? null : text[1]);
+            String rater = "demo-rater-" + n;
+            if (textOnly) {
+                RatingRepository.Entry entry = text == null ? null : ratings.findEntry(productId, rater);
+                if (entry == null || entry.stars() == null || entry.stars() != stars) {
+                    continue;
+                }
+            }
+            service.record(productId, rater, stars, text == null ? null : text[0], text == null ? null : text[1]);
+            written++;
         }
-        service.recount(productId);
+        if (!textOnly) {
+            service.recount(productId);
+        }
+        return written;
     }
 
     private static int stars(int roll) {
