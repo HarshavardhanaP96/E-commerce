@@ -804,3 +804,41 @@ img {
 html[data-surface="admin"] .verify-banner {
   display: none;
 }
+
+// Password field with a show/hide button inside its right edge (components/passwordInput.tsx).
+.password-input {
+  position: relative;
+  display: block;
+
+  input {
+    width: 100%;
+    padding-right: 2.75rem;
+  }
+
+  &__toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.25rem;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm, 6px);
+    background: none;
+    color: var(--text-muted);
+    font-size: 1.15rem;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+  }
+}

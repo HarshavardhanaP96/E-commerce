@@ -8,6 +8,7 @@ import { userLoggedIn } from "../redux/reducer/userReducer";
 import { Link, useNavigate } from "react-router-dom";
 import { policyPath } from "../legal/policies";
 import { commerce } from "../utils/pricing";
+import PasswordInput from "../components/passwordInput";
 
 /**
  * The store's minimum age (never below 18: DPDP treats under-18s as children needing parental consent). The server
@@ -161,8 +162,7 @@ const Login = () => {
 
           <div>
             <label htmlFor="login-password">Password</label>
-            <input id="login-password"
-              type="password"
+            <PasswordInput id="login-password"
               minLength={isRegister ? 8 : undefined}
               maxLength={72}
               autoComplete={isRegister ? "new-password" : "current-password"}

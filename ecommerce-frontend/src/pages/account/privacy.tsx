@@ -11,6 +11,7 @@ import { resetCart } from "../../redux/reducer/cartReducer";
 import { userNotExist } from "../../redux/reducer/userReducer";
 import { RootState } from "../../redux/store";
 import { BUSINESS, policyPath } from "../../legal/policies";
+import PasswordInput from "../../components/passwordInput";
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -133,7 +134,7 @@ const PrivacySettings = () => {
           <form onSubmit={deleteHandler}>
             <label>
               Confirm your password
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
+              <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required
                      maxLength={72} autoComplete="current-password" />
             </label>
             <label className="checkbox">

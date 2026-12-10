@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { errorMessage } from "../redux/api/baseQuery";
 import { useForgotPasswordMutation, useResetPasswordMutation } from "../redux/api/userAPI";
+import PasswordInput from "../components/passwordInput";
 
 /** Step 1 (no token): request a reset link. Step 2 (?token=… from the email): choose a new password. */
 const ForgotPassword = () => {
@@ -39,13 +40,13 @@ const ForgotPassword = () => {
         {token ? (
           <form onSubmit={reset}>
             <div>
-              <label>New password</label>
-              <input type="password" minLength={8} maxLength={72} value={password}
+              <label htmlFor="new-password">New password</label>
+              <PasswordInput id="new-password" minLength={8} maxLength={72} value={password}
                      onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
             </div>
             <div>
-              <label>Confirm password</label>
-              <input type="password" minLength={8} maxLength={72} value={confirmPassword}
+              <label htmlFor="confirm-password">Confirm password</label>
+              <PasswordInput id="confirm-password" minLength={8} maxLength={72} value={confirmPassword}
                      onChange={(e) => setConfirmPassword(e.target.value)} required autoComplete="new-password" />
             </div>
             <button type="submit" disabled={resetting}>{resetting ? "Updating…" : "Update password"}</button>

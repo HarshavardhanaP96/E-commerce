@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import toast from "react-hot-toast";
 import { errorMessage } from "../../redux/api/baseQuery";
 import { PLATFORM_EMAIL_KEY, PLATFORM_TOKEN_KEY, usePlatformLoginMutation } from "../../redux/api/platformAPI";
+import PasswordInput from "../../components/passwordInput";
 
 /** Platform credentials only: no store account can sign in here. */
 const PlatformLogin = ({ onDone }: { onDone: () => void }) => {
@@ -28,7 +29,7 @@ const PlatformLogin = ({ onDone }: { onDone: () => void }) => {
         </label>
         <label>
           Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         </label>
         <button className="btn btn--primary span-2" disabled={isLoading}>
           Sign in

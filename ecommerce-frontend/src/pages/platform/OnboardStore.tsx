@@ -8,6 +8,7 @@ import { errorMessage } from "../../redux/api/baseQuery";
 import { StoreTypeKey, useCreateTenantMutation, useStoreTypesQuery } from "../../redux/api/platformAPI";
 import { fieldOf, presetSummary, slugFromName } from "./onboarding";
 import { PlatformShell } from "./PlatformSidebar";
+import PasswordInput from "../../components/passwordInput";
 
 const ICONS: Record<StoreTypeKey, IconType> = {
   GENERAL: LuStore,
@@ -133,8 +134,7 @@ const OnboardStore = () => {
           </label>
           <label className="span-2">
             Password (12+ characters)
-            <input
-              type="password"
+            <PasswordInput
               value={admin.password}
               minLength={12}
               autoComplete="new-password"
